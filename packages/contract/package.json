@@ -1,0 +1,26 @@
+{
+  "name": "@guardian/contract",
+  "version": "1.0.0",
+  "description": "Guardian API v1 wire contract: zod schemas, inferred TypeScript types and the generated OpenAPI document",
+  "private": true,
+  "license": "MIT",
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts",
+    "./openapi.json": "./openapi.json"
+  },
+  "scripts": {
+    "generate": "tsx scripts/generate.ts",
+    "test": "tsx --test test/*.test.ts",
+    "typecheck": "tsc -p . --noEmit"
+  },
+  "dependencies": {
+    "@asteasolutions/zod-to-openapi": "^9.3.0",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@types/node": "^22.20.8",
+    "tsx": "^4.23.16",
+    "typescript": "^5.9.3"
+  }
+}

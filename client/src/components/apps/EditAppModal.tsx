@@ -3,7 +3,14 @@ import { Search, Image as ImageIcon, AlertCircle, RotateCcw, Loader2, ArrowDownT
 import { Dialog } from '../ui/Dialog';
 import { Button } from '../ui/Button';
 import { Input, Field, Select } from '../ui/Input';
-import { ContainerItem, CustomAppBookmark } from '../../types/dashboard';
+import {
+  ContainerItem,
+  CustomAppBookmark,
+  ContainerOverridePatch,
+  CustomAppInput,
+  IntegrationConfigInput,
+} from '../../types/dashboard';
+import { SecretInput, SecretState, initialSecretState, secretWriteValue } from '../ui/SecretInput';
 import { ICON_PRESETS, IconPreset } from '../../lib/iconPresets';
 import { cn } from '../../lib/utils';
 
@@ -12,8 +19,8 @@ interface EditAppModalProps {
   onOpenChange: (open: boolean) => void;
   item: ContainerItem | CustomAppBookmark | null;
   isCustomBookmark?: boolean;
-  onSaveContainer: (name: string, updates: Partial<ContainerItem>) => Promise<boolean>;
-  onSaveBookmark: (bookmark: CustomAppBookmark) => Promise<boolean>;
+  onSaveContainer: (name: string, updates: ContainerOverridePatch) => Promise<boolean>;
+  onSaveBookmark: (bookmark: CustomAppInput) => Promise<boolean>;
   onRestartContainer?: (container: ContainerItem) => Promise<boolean | void>;
   onUpdateContainer?: (container: ContainerItem) => Promise<boolean | void>;
 }
@@ -48,7 +55,8 @@ export function EditAppModal({
   const [description, setDescription] = useState('');
   const [integration, setIntegration] = useState('');
   const [integrationUrl, setIntegrationUrl] = useState('');
-  const [integrationApiKey, setIntegrationApiKey] = useState('');
+  // The server never returns the key, only whether one is stored.
+  const [integrationApiKey, setIntegrationApiKey] = useState<SecretState>(initialSecretState(false));
 
   const [searchPreset, setSearchPreset] = useState('');
   const [saving, setSaving] = useState(false);
@@ -72,7 +80,7 @@ export function EditAppModal({
     setDescription(bookmark?.description || '');
     setIntegration(item.integration || '');
     setIntegrationUrl(item.integrationConfig?.url || '');
-    setIntegrationApiKey(item.integrationConfig?.apiKey || '');
+    setIntegrationApiKey(initialSecretState(item.integrationSecretsSet?.includes('apiKey') ?? false));
     setSearchPreset('');
     setSaveError(null);
     setPreviewFailed(false);
@@ -104,9 +112,18 @@ export function EditAppModal({
   const handleSave = async () => {
     setSaving(true);
     setSaveError(null);
-    const integrationConfig: Record<string, string> = {};
-    if (integrationUrl.trim()) integrationConfig.url = integrationUrl.trim();
-    if (integrationApiKey.trim()) integrationConfig.apiKey = integrationApiKey.trim();
+    /*
+     * Other non-secret keys the form does not edit (e.g. a username) are
+     * passed back unchanged. The url is sent as-is ("" clears it). The key is sent only when the user
+     * typed a new one or pressed Clear (null); omitted, the server keeps the
+     * stored key, so re-saving this form can never wipe it.
+     */
+    const integrationConfig: IntegrationConfigInput = {
+      ...item.integrationConfig,
+      url: integrationUrl.trim(),
+    };
+    const apiKeyWrite = secretWriteValue(integrationApiKey);
+    if (apiKeyWrite !== undefined) integrationConfig.apiKey = apiKeyWrite;
 
     try {
       const ok = isCustomBookmark
@@ -119,7 +136,7 @@ export function EditAppModal({
             pinned,
             description: description.trim() || undefined,
             integration: integration || undefined,
-            integrationConfig: Object.keys(integrationConfig).length > 0 ? integrationConfig : undefined,
+            integrationConfig,
           })
         : await onSaveContainer(item.name, {
             displayName: displayName.trim() || item.name,
@@ -129,7 +146,7 @@ export function EditAppModal({
             pinned,
             hidden,
             integration: integration || undefined,
-            integrationConfig: Object.keys(integrationConfig).length > 0 ? integrationConfig : undefined,
+            integrationConfig,
           });
 
       // Only dismiss once the write actually succeeded, so a failed save can
@@ -473,10 +490,10 @@ export function EditAppModal({
             label="API Key / Token"
             hint="Required for Plex (X-Plex-Token), Jellyfin (API key), and Pi-hole (Web password/token)."
           >
-            <Input
-              type="password"
-              value={integrationApiKey}
-              onChange={(e) => setIntegrationApiKey(e.target.value)}
+            <SecretInput
+              isSet={item.integrationSecretsSet?.includes('apiKey') ?? false}
+              state={integrationApiKey}
+              onStateChange={setIntegrationApiKey}
               placeholder="Optional or required depending on service"
             />
           </Field>

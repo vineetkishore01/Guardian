@@ -445,7 +445,10 @@ export interface ContainerItem {
   pinned?: boolean;
   order?: number;
   integration?: string;
+  /** Non-secret keys only; the server strips credentials from every response. */
   integrationConfig?: Record<string, string>;
+  /** Names of secret integrationConfig keys (apiKey, token, …) that hold a value. */
+  integrationSecretsSet?: string[];
   widget?: AppWidgetData;
 }
 
@@ -459,7 +462,10 @@ export interface CustomAppBookmark {
   pinned?: boolean;
   order?: number;
   integration?: string;
+  /** Non-secret keys only; the server strips credentials from every response. */
   integrationConfig?: Record<string, string>;
+  /** Names of secret integrationConfig keys (apiKey, token, …) that hold a value. */
+  integrationSecretsSet?: string[];
   widget?: AppWidgetData;
 }
 
@@ -528,12 +534,13 @@ export interface DashboardSettings {
    * Alert channels. Each needs both of its fields before it is attempted; half
    * a credential pair cannot address anyone and firing anyway only produces log
    * noise that looks like a real outage.
+   *
+   * The credentials themselves (bot token, chat id, phone, API key) are
+   * write-only and never returned; see SettingsPatch. These flags say whether
+   * both halves of a channel are stored.
    */
-  alertTelegramBotToken?: string;
-  alertTelegramChatId?: string;
-  /** WhatsApp via CallMeBot. Number includes the country code. */
-  alertWhatsappPhone?: string;
-  alertWhatsappApiKey?: string;
+  alertTelegramConfigured?: boolean;
+  alertWhatsappConfigured?: boolean;
 }
 
 export type RouterRole = 'gateway' | 'ap';
@@ -550,6 +557,41 @@ export interface RouterConfig {
   enabled: boolean;
 }
 
+/*
+ * Write semantics for secrets, on every endpoint that accepts them: a field
+ * that is absent or "" keeps the stored value, and null clears it. A form
+ * re-saved without touching a secret therefore never wipes it.
+ */
+export type SecretWrite = string | null;
+
+/** Body of POST /api/config/settings. */
+export type SettingsPatch = Partial<
+  Omit<DashboardSettings, 'alertTelegramConfigured' | 'alertWhatsappConfigured'>
+> & {
+  alertTelegramBotToken?: SecretWrite;
+  alertTelegramChatId?: SecretWrite;
+  /** WhatsApp via CallMeBot. Number includes the country code. */
+  alertWhatsappPhone?: SecretWrite;
+  alertWhatsappApiKey?: SecretWrite;
+};
+
+/** integrationConfig as sent to the server; secret keys accept null to clear. */
+export type IntegrationConfigInput = Record<string, SecretWrite>;
+
+/** Body of POST /api/containers/:name/custom. */
+export type ContainerOverridePatch = Partial<
+  Omit<ContainerItem, 'integrationConfig' | 'integrationSecretsSet'>
+> & {
+  integrationConfig?: IntegrationConfigInput;
+};
+
+/** Body of POST /api/custom-apps. */
+export type CustomAppInput = Partial<
+  Omit<CustomAppBookmark, 'integrationConfig' | 'integrationSecretsSet'>
+> & {
+  integrationConfig?: IntegrationConfigInput;
+};
+
 export interface UserConfigStore {
   settings: DashboardSettings;
   containers: Record<string, {
@@ -562,6 +604,7 @@ export interface UserConfigStore {
     order?: number;
     integration?: string;
     integrationConfig?: Record<string, string>;
+    integrationSecretsSet?: string[];
   }>;
   customApps: CustomAppBookmark[];
   routers?: RouterConfig[];

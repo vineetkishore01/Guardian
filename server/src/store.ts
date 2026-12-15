@@ -1,6 +1,17 @@
 import fs from 'node:fs';
 import path from 'node:path';
-import { UserConfigStore, DashboardSettings, CustomAppBookmark, RouterConfig } from './types.js';
+import {
+  UserConfigStore,
+  DashboardSettings,
+  CustomAppBookmark,
+  RouterConfig,
+  ContainerOverridePatch,
+  CustomAppInput,
+  IntegrationConfigInput,
+  SettingsPatch,
+  SECRET_KEY_PATTERN,
+  WRITE_ONLY_SETTINGS_KEYS,
+} from './types.js';
 import { logger } from './logger.js';
 
 const DATA_DIR = process.env.DATA_DIR || '/data';
@@ -227,23 +238,77 @@ export function saveUserConfig(config: UserConfigStore): void {
   }
 }
 
+/* ------------------------------------------------------------------ *
+ * Secret write semantics
+ *
+ * Responses never carry secrets (see redact.ts), so a client that re-saves a
+ * form it received has no value to send back. A secret that is absent or `""`
+ * therefore keeps the stored value, and only an explicit `null` clears it.
+ * ------------------------------------------------------------------ */
+
+/**
+ * Merges an incoming integrationConfig onto the stored one. Non-secret keys are
+ * taken from the incoming object as a whole (an omitted `url` is cleared, as
+ * before); secret keys follow the keep/replace/clear rules above. Returns
+ * undefined when nothing is left. An absent incoming object keeps everything.
+ */
+export function mergeIntegrationConfig(
+  stored: Record<string, string> | undefined,
+  incoming: IntegrationConfigInput | undefined
+): Record<string, string> | undefined {
+  if (incoming === undefined) return stored;
+
+  const merged: Record<string, string> = {};
+  for (const [key, value] of Object.entries(stored || {})) {
+    if (SECRET_KEY_PATTERN.test(key) && incoming[key] !== null) merged[key] = value;
+  }
+  for (const [key, value] of Object.entries(incoming)) {
+    if (typeof value === 'string' && value !== '') merged[key] = value;
+  }
+  return Object.keys(merged).length > 0 ? merged : undefined;
+}
+
+/** Applies a settings patch, honouring the write-only field rules above. */
+export function mergeSettings(stored: DashboardSettings, patch: SettingsPatch): DashboardSettings {
+  const merged: Record<string, unknown> = { ...stored };
+  for (const [key, value] of Object.entries(patch)) {
+    if (value === undefined) continue;
+    if ((WRITE_ONLY_SETTINGS_KEYS as readonly string[]).includes(key)) {
+      if (value === null) delete merged[key];
+      else if (value !== '') merged[key] = value;
+    } else {
+      merged[key] = value;
+    }
+  }
+  return merged as unknown as DashboardSettings;
+}
+
 export function updateContainerConfig(
   containerName: string,
-  updates: Partial<UserConfigStore['containers'][string]>
+  updates: ContainerOverridePatch
 ): UserConfigStore {
   const config = loadUserConfig();
   const existing = config.containers[containerName] || {};
+  const { integrationConfig, ...rest } = updates;
   config.containers[containerName] = {
     ...existing,
-    ...updates,
+    ...rest,
+    integrationConfig: mergeIntegrationConfig(existing.integrationConfig, integrationConfig),
   };
   saveUserConfig(config);
   return config;
 }
 
-export function addOrUpdateCustomApp(app: CustomAppBookmark): UserConfigStore {
+export function addOrUpdateCustomApp(input: CustomAppInput): UserConfigStore {
   const config = loadUserConfig();
-  const idx = config.customApps.findIndex((a) => a.id === app.id);
+  const idx = config.customApps.findIndex((a) => a.id === input.id);
+  const app: CustomAppBookmark = {
+    ...input,
+    integrationConfig: mergeIntegrationConfig(
+      idx >= 0 ? config.customApps[idx].integrationConfig : undefined,
+      input.integrationConfig
+    ),
+  };
   if (idx >= 0) {
     config.customApps[idx] = app;
   } else {
@@ -260,9 +325,9 @@ export function deleteCustomApp(id: string): UserConfigStore {
   return config;
 }
 
-export function updateSettings(settings: Partial<DashboardSettings>): UserConfigStore {
+export function updateSettings(settings: SettingsPatch): UserConfigStore {
   const config = loadUserConfig();
-  config.settings = { ...config.settings, ...settings };
+  config.settings = mergeSettings(config.settings, settings);
   saveUserConfig(config);
   return config;
 }
@@ -318,9 +383,22 @@ function compact<T extends Record<string, unknown>>(obj: T): Partial<T> {
   return Object.fromEntries(Object.entries(obj).filter(([, v]) => v !== undefined)) as Partial<T>;
 }
 
-export function sanitizeContainerOverride(
-  body: unknown
-): Partial<UserConfigStore['containers'][string]> | null {
+/**
+ * Accepts string values, plus `null` as the explicit "clear this secret"
+ * marker. Anything else is dropped rather than persisted.
+ */
+function cleanIntegrationConfig(value: unknown): IntegrationConfigInput | undefined {
+  if (!value || typeof value !== 'object' || Array.isArray(value)) return undefined;
+  const out: IntegrationConfigInput = {};
+  for (const [key, v] of Object.entries(value as Record<string, unknown>).slice(0, 32)) {
+    const k = key.slice(0, 60);
+    if (v === null) out[k] = null;
+    else if (typeof v === 'string') out[k] = v.trim().slice(0, 2048);
+  }
+  return out;
+}
+
+export function sanitizeContainerOverride(body: unknown): ContainerOverridePatch | null {
   if (!body || typeof body !== 'object') return null;
   const b = body as Record<string, unknown>;
 
@@ -333,7 +411,7 @@ export function sanitizeContainerOverride(
     pinned: cleanBool(b.pinned),
     order: typeof b.order === 'number' && Number.isFinite(b.order) ? b.order : undefined,
     integration: cleanString(b.integration, 60),
-    integrationConfig: typeof b.integrationConfig === 'object' && b.integrationConfig ? (b.integrationConfig as Record<string, string>) : undefined,
+    integrationConfig: cleanIntegrationConfig(b.integrationConfig),
   });
 
   // An explicitly cleared field should erase the override, not be ignored.
@@ -344,7 +422,7 @@ export function sanitizeContainerOverride(
   return patch;
 }
 
-export function sanitizeCustomApp(body: unknown): CustomAppBookmark | null {
+export function sanitizeCustomApp(body: unknown): CustomAppInput | null {
   if (!body || typeof body !== 'object') return null;
   const b = body as Record<string, unknown>;
 
@@ -361,13 +439,18 @@ export function sanitizeCustomApp(body: unknown): CustomAppBookmark | null {
     description: cleanString(b.description, 280),
     pinned: cleanBool(b.pinned) ?? false,
     integration: cleanString(b.integration, 60),
-    integrationConfig: typeof b.integrationConfig === 'object' && b.integrationConfig ? (b.integrationConfig as Record<string, string>) : undefined,
+    integrationConfig: cleanIntegrationConfig(b.integrationConfig),
   };
 }
 
 const HOST_MODES = new Set(['auto', 'lan', 'tailscale', 'custom']);
 
-export function sanitizeSettings(body: unknown): Partial<DashboardSettings> | null {
+/** A write-only setting: `null` clears it, `""` or absent keeps the stored value. */
+function cleanSecretSetting(value: unknown, max: number): string | null | undefined {
+  return value === null ? null : cleanString(value, max);
+}
+
+export function sanitizeSettings(body: unknown): SettingsPatch | null {
   if (!body || typeof body !== 'object') return null;
   const b = body as Record<string, unknown>;
 
@@ -395,10 +478,10 @@ export function sanitizeSettings(body: unknown): Partial<DashboardSettings> | nu
      * fails to arrive. The phone number is the sole exception, cleaned at send
      * time because operators reasonably type it with spaces.
      */
-    alertTelegramBotToken: cleanString(b.alertTelegramBotToken, 200),
-    alertTelegramChatId: cleanString(b.alertTelegramChatId, 64),
-    alertWhatsappPhone: cleanString(b.alertWhatsappPhone, 32),
-    alertWhatsappApiKey: cleanString(b.alertWhatsappApiKey, 64),
+    alertTelegramBotToken: cleanSecretSetting(b.alertTelegramBotToken, 200),
+    alertTelegramChatId: cleanSecretSetting(b.alertTelegramChatId, 64),
+    alertWhatsappPhone: cleanSecretSetting(b.alertWhatsappPhone, 32),
+    alertWhatsappApiKey: cleanSecretSetting(b.alertWhatsappApiKey, 64),
     alertMinSeverity:
       b.alertMinSeverity === 'crit' || b.alertMinSeverity === 'warn'
         ? (b.alertMinSeverity as 'crit' | 'warn')

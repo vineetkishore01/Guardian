@@ -17,3 +17,11 @@ server/data/
 docs/*.html
 docs/*.css
 docs/*.js
+
+# Xcode per-user state and build output
+xcuserdata/
+*.xcuserstate
+DerivedData/
+
+# Claude Code agent worktrees
+.claude/worktrees/

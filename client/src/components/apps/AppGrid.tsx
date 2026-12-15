@@ -6,7 +6,13 @@ import { Button } from '../ui/Button';
 import { AppCard } from './AppCard';
 import { EditAppModal } from './EditAppModal';
 import { FleetTable, FleetSortKey } from '../fleet/FleetTable';
-import { ContainerItem, CustomAppBookmark, DashboardSettings } from '../../types/dashboard';
+import {
+  ContainerItem,
+  CustomAppBookmark,
+  ContainerOverridePatch,
+  CustomAppInput,
+  DashboardSettings,
+} from '../../types/dashboard';
 import { containerSeverity, severityRank, cn } from '../../lib/utils';
 
 interface AppGridProps {
@@ -14,8 +20,8 @@ interface AppGridProps {
   customApps?: CustomAppBookmark[];
   settings?: DashboardSettings;
   loading?: boolean;
-  onSaveContainer: (name: string, updates: Partial<ContainerItem>) => Promise<boolean>;
-  onSaveBookmark: (bookmark: CustomAppBookmark) => Promise<boolean>;
+  onSaveContainer: (name: string, updates: ContainerOverridePatch) => Promise<boolean>;
+  onSaveBookmark: (bookmark: CustomAppInput) => Promise<boolean>;
   onDeleteBookmark: (id: string) => Promise<boolean>;
   onOpenAddApp: () => void;
   onViewLogs?: (container: ContainerItem) => void;

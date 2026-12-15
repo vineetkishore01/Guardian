@@ -269,6 +269,77 @@ export interface Problem {
   detail: string;
 }
 
+/** One thing wrong with a container. See derive/containers.ts. */
+export interface ContainerIssue {
+  severity: Severity;
+  /** Short label for the card. */
+  label: string;
+  /** Fuller explanation for a tooltip. */
+  detail: string;
+}
+
+/* ------------------------------------------------------------------ *
+ * Glance: derived judgement, computed once in Core (derive/glance.ts)
+ * ------------------------------------------------------------------ */
+
+export type PulseLevel = 'ok' | 'warn' | 'crit' | 'sample';
+
+export interface Verdict {
+  level: PulseLevel;
+  /** Prefix such as "Attention required" / "All systems nominal", for emphasis. */
+  lead: string;
+  /** The rest of the sentence after the lead. */
+  body: string;
+  text: string;
+}
+
+export interface FleetSummary {
+  total: number;
+  running: number;
+  /** Cleanly stopped: exited/created with nothing wrong. */
+  stopped: number;
+  unhealthy: number;
+  restarting: number;
+  /** Anything with a crit/warn issue, including the two above. */
+  flagged: number;
+}
+
+export interface StorageSummary {
+  usedPercent: number;
+  usedBytes: number;
+  totalBytes: number;
+  freeBytes: number;
+  /** Mount point of the fullest volume. */
+  tightestMount: string;
+  tightestPercent: number;
+  volumeCount: number;
+}
+
+export interface MemoryBreakdown {
+  /** Application (anonymous) memory. */
+  appBytes: number;
+  /** Reclaimable page cache + buffers. */
+  cacheBytes: number;
+  freeBytes: number;
+  /** Slab, kernel stacks, page tables, shmem overlap etc. -- the unexplained rest. */
+  otherBytes: number;
+  totalBytes: number;
+  /** False when the host did not report anon memory and the split is a guess. */
+  detailed: boolean;
+}
+
+export interface Glance {
+  verdict: Verdict;
+  fleet: FleetSummary;
+  storage: StorageSummary | null;
+  memory: MemoryBreakdown;
+  load: { load1: number; threads: number; perThread: number; severity: Severity };
+  cpuTempC?: number;
+  hottestDrive?: { name: string; model: string; tempC: number };
+  pruneWorthwhile: boolean;
+  rebootRequired: boolean;
+}
+
 export interface ThermalSensor {
   name: string;
   label: string;
@@ -508,6 +579,13 @@ export interface ContainerItem {
   integration?: string;
   integrationConfig?: Record<string, string>;
   widget?: AppWidgetData;
+  /* Derived in Core (derive/containers.ts) so every client agrees. */
+  /** Everything wrong with this container; empty array when nothing is. */
+  issues?: ContainerIssue[];
+  /** Worst of `issues`, `ok` when there are none. */
+  severity?: Severity;
+  /** Stopped cleanly with nothing wrong. See isQuietlyStopped(). */
+  quietlyStopped?: boolean;
 }
 
 export interface CustomAppBookmark {
@@ -628,6 +706,84 @@ export interface UserConfigStore {
   routers?: RouterConfig[];
 }
 
+/* ------------------------------------------------------------------ *
+ * Public (redacted) API shape
+ *
+ * Internal state keeps every credential, because the prober, the service
+ * health scanner, the widget integrations and alert delivery all need them.
+ * Nothing that leaves the process may carry one: `redact.ts` maps the internal
+ * types below onto these public ones at the serialisation boundary.
+ * ------------------------------------------------------------------ */
+
+/**
+ * A key inside `integrationConfig` whose value is a credential. Matching keys
+ * are removed from public output and listed by name in `integrationSecretsSet`.
+ */
+export const SECRET_KEY_PATTERN = /(api[-_]?key|token|password|secret)/i;
+
+/**
+ * Alert settings that are write-only. The bot token and API key are
+ * credentials; the chat id and phone number are personal data.
+ */
+export const WRITE_ONLY_SETTINGS_KEYS = [
+  'alertTelegramBotToken',
+  'alertTelegramChatId',
+  'alertWhatsappPhone',
+  'alertWhatsappApiKey',
+] as const;
+
+export type WriteOnlySettingsKey = (typeof WRITE_ONLY_SETTINGS_KEYS)[number];
+
+/** Present on public containers/bookmarks/overrides that had an integrationConfig. */
+export interface IntegrationSecretsFlag {
+  /** Names of secret keys (see SECRET_KEY_PATTERN) that hold a non-empty value. */
+  integrationSecretsSet?: string[];
+}
+
+export type ContainerOverride = UserConfigStore['containers'][string];
+
+export type PublicContainerItem = ContainerItem & IntegrationSecretsFlag;
+export type PublicCustomAppBookmark = CustomAppBookmark & IntegrationSecretsFlag;
+export type PublicContainerOverride = ContainerOverride & IntegrationSecretsFlag;
+
+export type PublicDashboardSettings = Omit<DashboardSettings, WriteOnlySettingsKey> & {
+  /** Bot token and chat id are both stored. */
+  alertTelegramConfigured?: boolean;
+  /** Phone number and API key are both stored. */
+  alertWhatsappConfigured?: boolean;
+};
+
+export interface PublicUserConfigStore {
+  settings: PublicDashboardSettings;
+  containers: Record<string, PublicContainerOverride>;
+  customApps: PublicCustomAppBookmark[];
+}
+
+/** Written so fields added to FullDashboardState flow through unchanged. */
+export type PublicDashboardState = Omit<FullDashboardState, 'containers' | 'config'> & {
+  containers: PublicContainerItem[];
+  config: PublicUserConfigStore;
+};
+
+/*
+ * Write semantics for secrets. On every endpoint that accepts them, a secret
+ * that is absent or `""` keeps the stored value and `null` clears it, so a
+ * client re-saving a form it received redacted can never wipe a credential.
+ */
+export type IntegrationConfigInput = Record<string, string | null>;
+
+export type ContainerOverridePatch = Omit<Partial<ContainerOverride>, 'integrationConfig'> & {
+  integrationConfig?: IntegrationConfigInput;
+};
+
+export type CustomAppInput = Omit<CustomAppBookmark, 'integrationConfig'> & {
+  integrationConfig?: IntegrationConfigInput;
+};
+
+export type SettingsPatch = Partial<Omit<DashboardSettings, WriteOnlySettingsKey>> & {
+  [K in WriteOnlySettingsKey]?: string | null;
+};
+
 /**
  * Where each slice of the payload actually came from. `synthetic` means the
  * collector could not reach the real source and returned sample data, which the
@@ -660,6 +816,8 @@ export interface FullDashboardState {
   config: UserConfigStore;
   history: HistoryPoint[];
   sources: DataSources;
+  /** Verdict and summaries derived in Core. See derive/glance.ts. */
+  glance?: Glance;
 }
 
 /* ------------------------------------------------------------------ *

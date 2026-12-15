@@ -1,5 +1,6 @@
 import express, { Request, Response, NextFunction } from 'express';
 import cors from 'cors';
+import compression from 'compression';
 import path from 'node:path';
 import fs from 'node:fs';
 import { fileURLToPath } from 'node:url';
@@ -36,6 +37,7 @@ import { getLogSignals, startLogScanner, stopLogScanner } from './collectors/log
 import { telemetryHistory, METRIC_KEYS } from './history.js';
 import { diskTrends } from './disktrend.js';
 import { deriveProblems } from './problems.js';
+import { annotateContainers, deriveGlance } from './derive/glance.js';
 import { processProblems } from './alerts.js';
 import { logger, installCrashHandlers } from './logger.js';
 import { getPowerCapability, executePowerAction, PowerError } from './power.js';
@@ -53,6 +55,8 @@ import {
   sanitizeRouterConfig,
 } from './store.js';
 import { globalHistory } from './ringbuffer.js';
+import { redactState, redactConfig, redactRouterConfig } from './redact.js';
+import { corsOptionsDelegate, rejectForeignWrites } from './origin.js';
 import {
   FullDashboardState,
   ContainerItem,
@@ -74,7 +78,12 @@ const MIN_INTERVAL_MS = 2000;
 const MAX_INTERVAL_MS = 300000;
 const SSE_HEARTBEAT_MS = 20000;
 
-app.use(cors());
+// Same-origin plus GUARDIAN_ALLOWED_ORIGINS; see origin.ts.
+app.use(cors(corsOptionsDelegate));
+app.use(rejectForeignWrites);
+// Gzip cuts a full state frame to a fraction of its size. SSE writes call
+// res.flush() so each frame still leaves immediately.
+app.use(compression());
 app.use(express.json({ limit: '256kb' }));
 
 const sseClients = new Set<Response>();
@@ -236,6 +245,12 @@ async function sampleTelemetry(): Promise<FullDashboardState> {
    */
   state.problems = deriveProblems(state);
 
+  // Core owns the judgement (per-container issues, verdict, summaries) and
+  // ships it as data, so the web and native clients cannot disagree. The
+  // verdict reads `problems`, so this must come after them.
+  state.containers = annotateContainers(state.containers);
+  state.glance = deriveGlance(state);
+
   // Fire-and-forget: alert delivery must never delay or fail a sample.
   void processProblems(state.problems, config.settings, host.hostname);
 
@@ -258,11 +273,17 @@ async function getState(): Promise<FullDashboardState> {
   return latestState ?? sampleOnce();
 }
 
-function broadcastSSE(data: unknown): void {
-  const payload = `data: ${JSON.stringify(data)}\n\n`;
+/** Writes one SSE chunk and pushes it through the compression buffer. */
+function sseWrite(res: Response, chunk: string): void {
+  res.write(chunk);
+  res.flush();
+}
+
+function broadcastSSE(state: FullDashboardState): void {
+  const payload = `data: ${JSON.stringify(redactState(state))}\n\n`;
   for (const client of sseClients) {
     try {
-      client.write(payload);
+      sseWrite(client, payload);
     } catch {
       sseClients.delete(client);
     }
@@ -326,7 +347,7 @@ app.get('/api/router', (_req: Request, res: Response) => {
 app.get('/api/routers', (_req: Request, res: Response) => {
   res.json({
     fleet: routerFleetManager.getFleetTelemetry(),
-    configs: routerFleetManager.getRouterConfigs(),
+    configs: routerFleetManager.getRouterConfigs().map(redactRouterConfig),
   });
 });
 
@@ -367,11 +388,15 @@ app.post('/api/routers', (req: Request, res: Response) => {
       res.status(400).json({ error: 'Only local LAN IPv4 addresses are permitted' });
       return;
     }
-    const password = typeof req.body.password === 'string' && req.body.password ? req.body.password : undefined;
+    // Same write semantics as every other secret: absent or "" keeps, null clears.
+    const password =
+      req.body.password === null
+        ? null
+        : typeof req.body.password === 'string' && req.body.password ? req.body.password : undefined;
     routerFleetManager.addOrUpdateRouter(sanitized, password);
     res.json({
       fleet: routerFleetManager.getFleetTelemetry(),
-      configs: routerFleetManager.getRouterConfigs(),
+      configs: routerFleetManager.getRouterConfigs().map(redactRouterConfig),
     });
   } catch (err) {
     res.status(500).json({ error: (err as Error).message });
@@ -389,7 +414,7 @@ app.delete('/api/routers/:id', (req: Request, res: Response) => {
     routerFleetManager.deleteRouter(id);
     res.json({
       fleet: routerFleetManager.getFleetTelemetry(),
-      configs: routerFleetManager.getRouterConfigs(),
+      configs: routerFleetManager.getRouterConfigs().map(redactRouterConfig),
     });
   } catch (err) {
     res.status(500).json({ error: (err as Error).message });
@@ -398,7 +423,7 @@ app.delete('/api/routers/:id', (req: Request, res: Response) => {
 
 app.get('/api/status', async (_req: Request, res: Response, next: NextFunction) => {
   try {
-    res.json(await getState());
+    res.json(redactState(await getState()));
   } catch (err) {
     next(err);
   }
@@ -406,7 +431,9 @@ app.get('/api/status', async (_req: Request, res: Response, next: NextFunction) 
 
 app.get('/api/live', async (req: Request, res: Response) => {
   res.setHeader('Content-Type', 'text/event-stream');
-  res.setHeader('Cache-Control', 'no-cache, no-transform');
+  // No `no-transform`: the compression middleware honours it and would leave
+  // the stream, the largest payload Guardian sends, uncompressed.
+  res.setHeader('Cache-Control', 'no-cache');
   res.setHeader('Connection', 'keep-alive');
   // Stops nginx from buffering the stream into oblivion behind a reverse proxy.
   res.setHeader('X-Accel-Buffering', 'no');
@@ -415,7 +442,7 @@ app.get('/api/live', async (req: Request, res: Response) => {
   sseClients.add(res);
 
   try {
-    res.write(`data: ${JSON.stringify(await getState())}\n\n`);
+    sseWrite(res, `data: ${JSON.stringify(redactState(await getState()))}\n\n`);
   } catch {
     // Client vanished before the first frame; cleanup below handles it.
   }
@@ -424,7 +451,7 @@ app.get('/api/live', async (req: Request, res: Response) => {
   // connection between samples.
   const heartbeat = setInterval(() => {
     try {
-      res.write(': ping\n\n');
+      sseWrite(res, ': ping\n\n');
     } catch {
       clearInterval(heartbeat);
       sseClients.delete(res);
@@ -440,7 +467,7 @@ app.get('/api/live', async (req: Request, res: Response) => {
 });
 
 app.get('/api/config', (_req: Request, res: Response) => {
-  res.json(loadUserConfig());
+  res.json(redactConfig(loadUserConfig()));
 });
 
 app.post('/api/config/settings', (req: Request, res: Response) => {
@@ -450,7 +477,7 @@ app.post('/api/config/settings', (req: Request, res: Response) => {
   const updated = updateSettings(patch);
   // A changed interval must take effect without a restart.
   scheduleSampling();
-  return res.json(updated);
+  return res.json(redactConfig(updated));
 });
 
 app.post('/api/containers/:name/custom', (req: Request, res: Response) => {
@@ -458,7 +485,7 @@ app.post('/api/containers/:name/custom', (req: Request, res: Response) => {
   const patch = sanitizeContainerOverride(req.body);
   if (!patch) return res.status(400).json({ error: 'Invalid container override payload' });
 
-  return res.json(updateContainerConfig(name, patch));
+  return res.json(redactConfig(updateContainerConfig(name, patch)));
 });
 
 app.post('/api/custom-apps', (req: Request, res: Response) => {
@@ -466,11 +493,11 @@ app.post('/api/custom-apps', (req: Request, res: Response) => {
   if (!bookmark) {
     return res.status(400).json({ error: 'A bookmark requires a name and a url' });
   }
-  return res.json(addOrUpdateCustomApp(bookmark));
+  return res.json(redactConfig(addOrUpdateCustomApp(bookmark)));
 });
 
 app.delete('/api/custom-apps/:id', (req: Request, res: Response) => {
-  return res.json(deleteCustomApp(String(req.params.id)));
+  return res.json(redactConfig(deleteCustomApp(String(req.params.id))));
 });
 
 app.post('/api/docker/prune', async (req: Request, res: Response, next: NextFunction) => {

@@ -4,6 +4,9 @@
   "description": "Ultra-lightweight self-hosted server & Docker dashboard + app launcher",
   "license": "MIT",
   "private": true,
+  "workspaces": [
+    "packages/*"
+  ],
   "scripts": {
     "dev:server": "cd server && npm run dev",
     "dev:client": "cd client && npm run dev",

@@ -1,0 +1,5548 @@
+{
+  "components": {
+    "parameters": {},
+    "schemas": {
+      "AlertMinSeverity": {
+        "enum": [
+          "warn",
+          "crit"
+        ],
+        "type": "string"
+      },
+      "ApiError": {
+        "properties": {
+          "error": {
+            "properties": {
+              "code": {
+                "type": "string"
+              },
+              "detail": {},
+              "message": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "code",
+              "message"
+            ],
+            "type": "object"
+          }
+        },
+        "required": [
+          "error"
+        ],
+        "type": "object"
+      },
+      "AppWidgetData": {
+        "properties": {
+          "badge": {
+            "type": "string"
+          },
+          "badgeColor": {
+            "enum": [
+              "ok",
+              "warn",
+              "crit",
+              "brand",
+              "muted"
+            ],
+            "type": "string"
+          },
+          "metrics": {
+            "items": {
+              "$ref": "#/components/schemas/AppWidgetMetric"
+            },
+            "type": "array"
+          },
+          "statusText": {
+            "type": "string"
+          },
+          "subtitle": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "type": {
+            "$ref": "#/components/schemas/AppWidgetType"
+          },
+          "updatedAt": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "type",
+          "updatedAt"
+        ],
+        "type": "object"
+      },
+      "AppWidgetMetric": {
+        "properties": {
+          "label": {
+            "type": "string"
+          },
+          "value": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "number"
+              }
+            ]
+          }
+        },
+        "required": [
+          "label",
+          "value"
+        ],
+        "type": "object"
+      },
+      "AppWidgetType": {
+        "enum": [
+          "media",
+          "downloads",
+          "dns",
+          "arr",
+          "custom"
+        ],
+        "type": "string"
+      },
+      "BatteryTelemetry": {
+        "properties": {
+          "chargePercent": {
+            "type": "number"
+          },
+          "cycleCount": {
+            "type": "number"
+          },
+          "minutesRemaining": {
+            "type": "number"
+          },
+          "onMains": {
+            "type": "boolean"
+          },
+          "powerWatts": {
+            "type": "number"
+          },
+          "present": {
+            "type": "boolean"
+          },
+          "status": {
+            "type": "string"
+          },
+          "technology": {
+            "type": "string"
+          },
+          "voltageVolts": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "present",
+          "onMains"
+        ],
+        "type": "object"
+      },
+      "Capabilities": {
+        "properties": {
+          "controlAuth": {
+            "type": "boolean"
+          },
+          "docker": {
+            "type": "boolean"
+          },
+          "gpu": {
+            "type": "boolean"
+          },
+          "power": {
+            "type": "boolean"
+          },
+          "reclaim": {
+            "type": "boolean"
+          },
+          "routers": {
+            "type": "boolean"
+          },
+          "smart": {
+            "type": "boolean"
+          },
+          "speedtest": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "docker",
+          "smart",
+          "gpu",
+          "routers",
+          "power",
+          "speedtest",
+          "reclaim",
+          "controlAuth"
+        ],
+        "type": "object"
+      },
+      "ContainerActionResponse": {
+        "properties": {
+          "message": {
+            "type": "string"
+          },
+          "ok": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "ok",
+          "message"
+        ],
+        "type": "object"
+      },
+      "ContainerHealth": {
+        "enum": [
+          "healthy",
+          "unhealthy",
+          "starting",
+          "none"
+        ],
+        "type": "string"
+      },
+      "ContainerIssue": {
+        "properties": {
+          "detail": {
+            "type": "string"
+          },
+          "label": {
+            "type": "string"
+          },
+          "severity": {
+            "$ref": "#/components/schemas/Severity"
+          }
+        },
+        "required": [
+          "severity",
+          "label",
+          "detail"
+        ],
+        "type": "object"
+      },
+      "ContainerItem": {
+        "properties": {
+          "blockReadBytesPerSec": {
+            "type": "number"
+          },
+          "blockWriteBytesPerSec": {
+            "type": "number"
+          },
+          "category": {
+            "type": "string"
+          },
+          "composeProject": {
+            "type": "string"
+          },
+          "cpuLimitCores": {
+            "type": "number"
+          },
+          "cpuPercent": {
+            "type": "number"
+          },
+          "cpuPercentOfLimit": {
+            "type": "number"
+          },
+          "cpuThrottlingNow": {
+            "type": "boolean"
+          },
+          "created": {
+            "type": "number"
+          },
+          "customUrl": {
+            "type": "string"
+          },
+          "displayName": {
+            "type": "string"
+          },
+          "exitCode": {
+            "type": "number"
+          },
+          "finishedAt": {
+            "type": "number"
+          },
+          "health": {
+            "$ref": "#/components/schemas/ContainerHealth"
+          },
+          "healthLog": {
+            "items": {
+              "$ref": "#/components/schemas/HealthProbe"
+            },
+            "type": "array"
+          },
+          "hidden": {
+            "type": "boolean"
+          },
+          "iconUrl": {
+            "type": "string"
+          },
+          "id": {
+            "type": "string"
+          },
+          "image": {
+            "type": "string"
+          },
+          "integration": {
+            "type": "string"
+          },
+          "integrationConfig": {
+            "$ref": "#/components/schemas/IntegrationConfig"
+          },
+          "integrationSecretsSet": {
+            "description": "Secret integrationConfig keys that currently have a stored value.",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "issues": {
+            "items": {
+              "$ref": "#/components/schemas/ContainerIssue"
+            },
+            "type": "array"
+          },
+          "memoryBytes": {
+            "type": "number"
+          },
+          "memoryLimitBytes": {
+            "type": "number"
+          },
+          "memoryLimitIsExplicit": {
+            "type": "boolean"
+          },
+          "name": {
+            "type": "string"
+          },
+          "networkMode": {
+            "type": "string"
+          },
+          "networkParent": {
+            "type": "string"
+          },
+          "networkRxBytesPerSec": {
+            "type": "number"
+          },
+          "networkTxBytesPerSec": {
+            "type": "number"
+          },
+          "oomKilled": {
+            "type": "boolean"
+          },
+          "order": {
+            "type": "number"
+          },
+          "pinned": {
+            "type": "boolean"
+          },
+          "ports": {
+            "items": {
+              "$ref": "#/components/schemas/ContainerPort"
+            },
+            "type": "array"
+          },
+          "quietlyStopped": {
+            "type": "boolean"
+          },
+          "restartCount": {
+            "type": "number"
+          },
+          "severity": {
+            "$ref": "#/components/schemas/Severity"
+          },
+          "startedAt": {
+            "type": "number"
+          },
+          "statAgeMs": {
+            "type": "number"
+          },
+          "state": {
+            "$ref": "#/components/schemas/ContainerState"
+          },
+          "stateError": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          },
+          "widget": {
+            "$ref": "#/components/schemas/AppWidgetData"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "image",
+          "state",
+          "status",
+          "health",
+          "created",
+          "ports"
+        ],
+        "type": "object"
+      },
+      "ContainerLogLine": {
+        "properties": {
+          "message": {
+            "type": "string"
+          },
+          "stream": {
+            "enum": [
+              "stdout",
+              "stderr"
+            ],
+            "type": "string"
+          },
+          "timestamp": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "stream",
+          "timestamp",
+          "message"
+        ],
+        "type": "object"
+      },
+      "ContainerLogSignal": {
+        "properties": {
+          "checkedAt": {
+            "type": "number"
+          },
+          "consecutiveScans": {
+            "type": "number"
+          },
+          "containerName": {
+            "type": "string"
+          },
+          "errorLines": {
+            "type": "number"
+          },
+          "errorsPerMin": {
+            "type": "number"
+          },
+          "name": {
+            "type": "string"
+          },
+          "sample": {
+            "type": "string"
+          },
+          "stderrPerMin": {
+            "type": "number"
+          },
+          "windowSec": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "name",
+          "containerName",
+          "stderrPerMin",
+          "errorsPerMin",
+          "errorLines",
+          "windowSec",
+          "consecutiveScans",
+          "checkedAt"
+        ],
+        "type": "object"
+      },
+      "ContainerLogsResponse": {
+        "properties": {
+          "lines": {
+            "items": {
+              "$ref": "#/components/schemas/ContainerLogLine"
+            },
+            "type": "array"
+          },
+          "tail": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "lines",
+          "tail"
+        ],
+        "type": "object"
+      },
+      "ContainerOverride": {
+        "properties": {
+          "category": {
+            "type": "string"
+          },
+          "customUrl": {
+            "type": "string"
+          },
+          "displayName": {
+            "type": "string"
+          },
+          "hidden": {
+            "type": "boolean"
+          },
+          "iconUrl": {
+            "type": "string"
+          },
+          "integration": {
+            "type": "string"
+          },
+          "integrationConfig": {
+            "$ref": "#/components/schemas/IntegrationConfig"
+          },
+          "integrationSecretsSet": {
+            "description": "Secret integrationConfig keys that currently have a stored value.",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "order": {
+            "type": "number"
+          },
+          "pinned": {
+            "type": "boolean"
+          }
+        },
+        "type": "object"
+      },
+      "ContainerOverrideUpdate": {
+        "properties": {
+          "category": {
+            "type": "string"
+          },
+          "customUrl": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "displayName": {
+            "type": "string"
+          },
+          "hidden": {
+            "type": "boolean"
+          },
+          "iconUrl": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "integration": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "integrationConfig": {
+            "$ref": "#/components/schemas/IntegrationConfigUpdate"
+          },
+          "order": {
+            "type": "number"
+          },
+          "pinned": {
+            "type": "boolean"
+          }
+        },
+        "type": "object"
+      },
+      "ContainerPort": {
+        "properties": {
+          "ip": {
+            "type": "string"
+          },
+          "privatePort": {
+            "type": "number"
+          },
+          "publicPort": {
+            "type": "number"
+          },
+          "type": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "privatePort",
+          "type"
+        ],
+        "type": "object"
+      },
+      "ContainerState": {
+        "enum": [
+          "running",
+          "exited",
+          "restarting",
+          "paused",
+          "dead",
+          "created"
+        ],
+        "type": "string"
+      },
+      "ContainerUpdateResponse": {
+        "properties": {
+          "message": {
+            "type": "string"
+          },
+          "newId": {
+            "type": "string"
+          },
+          "ok": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "ok",
+          "message",
+          "newId"
+        ],
+        "type": "object"
+      },
+      "CpuInfo": {
+        "properties": {
+          "cores": {
+            "items": {
+              "type": "number"
+            },
+            "type": "array"
+          },
+          "iowaitPercent": {
+            "type": "number"
+          },
+          "loadAvg": {
+            "items": {
+              "type": "number"
+            },
+            "maxItems": 3,
+            "minItems": 3,
+            "type": "array"
+          },
+          "model": {
+            "type": "string"
+          },
+          "stealPercent": {
+            "type": "number"
+          },
+          "usagePercent": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "usagePercent",
+          "cores",
+          "model",
+          "loadAvg",
+          "iowaitPercent",
+          "stealPercent"
+        ],
+        "type": "object"
+      },
+      "CpuThrottle": {
+        "properties": {
+          "coreEvents": {
+            "type": "number"
+          },
+          "coreTotalTimeMs": {
+            "type": "number"
+          },
+          "currentMhz": {
+            "type": "number"
+          },
+          "maxMhz": {
+            "type": "number"
+          },
+          "packageEvents": {
+            "type": "number"
+          },
+          "packageTotalTimeMs": {
+            "type": "number"
+          },
+          "throttlingNow": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "coreEvents",
+          "packageEvents",
+          "coreTotalTimeMs",
+          "packageTotalTimeMs",
+          "throttlingNow"
+        ],
+        "type": "object"
+      },
+      "CustomAppBookmark": {
+        "properties": {
+          "category": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          },
+          "iconUrl": {
+            "type": "string"
+          },
+          "id": {
+            "type": "string"
+          },
+          "integration": {
+            "type": "string"
+          },
+          "integrationConfig": {
+            "$ref": "#/components/schemas/IntegrationConfig"
+          },
+          "integrationSecretsSet": {
+            "description": "Secret integrationConfig keys that currently have a stored value.",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "name": {
+            "type": "string"
+          },
+          "order": {
+            "type": "number"
+          },
+          "pinned": {
+            "type": "boolean"
+          },
+          "url": {
+            "type": "string"
+          },
+          "widget": {
+            "$ref": "#/components/schemas/AppWidgetData"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "url"
+        ],
+        "type": "object"
+      },
+      "CustomAppUpsertRequest": {
+        "properties": {
+          "category": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          },
+          "iconUrl": {
+            "type": "string"
+          },
+          "id": {
+            "type": "string"
+          },
+          "integration": {
+            "type": "string"
+          },
+          "integrationConfig": {
+            "$ref": "#/components/schemas/IntegrationConfigUpdate"
+          },
+          "name": {
+            "type": "string"
+          },
+          "pinned": {
+            "type": "boolean"
+          },
+          "url": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "url"
+        ],
+        "type": "object"
+      },
+      "DashboardSettings": {
+        "properties": {
+          "alertCooldownMinutes": {
+            "type": "number"
+          },
+          "alertMinSeverity": {
+            "$ref": "#/components/schemas/AlertMinSeverity"
+          },
+          "alertTelegramConfigured": {
+            "type": "boolean"
+          },
+          "alertWhatsappConfigured": {
+            "type": "boolean"
+          },
+          "customHostUrl": {
+            "type": "string"
+          },
+          "defaultHostMode": {
+            "$ref": "#/components/schemas/HostMode"
+          },
+          "lanIp": {
+            "type": "string"
+          },
+          "refreshIntervalSec": {
+            "type": "number"
+          },
+          "tailscaleIp": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "defaultHostMode",
+          "lanIp",
+          "tailscaleIp",
+          "refreshIntervalSec",
+          "title"
+        ],
+        "type": "object"
+      },
+      "DataSources": {
+        "properties": {
+          "docker": {
+            "enum": [
+              "live",
+              "synthetic"
+            ],
+            "type": "string"
+          },
+          "host": {
+            "enum": [
+              "live",
+              "synthetic"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "host",
+          "docker"
+        ],
+        "type": "object"
+      },
+      "DiskHealthStatus": {
+        "enum": [
+          "passed",
+          "warning",
+          "critical",
+          "unknown"
+        ],
+        "type": "string"
+      },
+      "DiskIo": {
+        "properties": {
+          "device": {
+            "type": "string"
+          },
+          "readBytesPerSec": {
+            "type": "number"
+          },
+          "readIopsPerSec": {
+            "type": "number"
+          },
+          "utilPercent": {
+            "type": "number"
+          },
+          "writeBytesPerSec": {
+            "type": "number"
+          },
+          "writeIopsPerSec": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "device",
+          "readBytesPerSec",
+          "writeBytesPerSec",
+          "readIopsPerSec",
+          "writeIopsPerSec",
+          "utilPercent"
+        ],
+        "type": "object"
+      },
+      "DiskMediaType": {
+        "enum": [
+          "hdd",
+          "ssd",
+          "nvme"
+        ],
+        "type": "string"
+      },
+      "DiskMount": {
+        "properties": {
+          "device": {
+            "type": "string"
+          },
+          "freeBytes": {
+            "type": "number"
+          },
+          "fsType": {
+            "type": "string"
+          },
+          "isCritical": {
+            "type": "boolean"
+          },
+          "isWarning": {
+            "type": "boolean"
+          },
+          "label": {
+            "type": "string"
+          },
+          "mountPoint": {
+            "type": "string"
+          },
+          "tempC": {
+            "type": "number"
+          },
+          "totalBytes": {
+            "type": "number"
+          },
+          "usedBytes": {
+            "type": "number"
+          },
+          "usedPercent": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "mountPoint",
+          "label",
+          "device",
+          "fsType",
+          "totalBytes",
+          "usedBytes",
+          "freeBytes",
+          "usedPercent",
+          "isCritical",
+          "isWarning"
+        ],
+        "type": "object"
+      },
+      "DiskProtocol": {
+        "enum": [
+          "nvme",
+          "sata",
+          "sas",
+          "scsi",
+          "usb",
+          "virtual",
+          "unknown"
+        ],
+        "type": "string"
+      },
+      "DiskTrend": {
+        "properties": {
+          "bytesPerDay": {
+            "type": "number"
+          },
+          "daysUntilFull": {
+            "type": "number"
+          },
+          "direction": {
+            "enum": [
+              "filling",
+              "draining",
+              "stable"
+            ],
+            "type": "string"
+          },
+          "mountPoint": {
+            "type": "string"
+          },
+          "sampleCount": {
+            "type": "number"
+          },
+          "spanHours": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "mountPoint",
+          "bytesPerDay",
+          "direction",
+          "sampleCount",
+          "spanHours"
+        ],
+        "type": "object"
+      },
+      "DockerSystemDf": {
+        "properties": {
+          "containersActive": {
+            "type": "number"
+          },
+          "containersSize": {
+            "type": "number"
+          },
+          "containersTotal": {
+            "type": "number"
+          },
+          "danglingBytes": {
+            "type": "number"
+          },
+          "danglingCount": {
+            "type": "number"
+          },
+          "imagesActive": {
+            "type": "number"
+          },
+          "imagesReclaimable": {
+            "type": "number"
+          },
+          "imagesSize": {
+            "type": "number"
+          },
+          "imagesTotal": {
+            "type": "number"
+          },
+          "reclaimableFormatted": {
+            "type": "string"
+          },
+          "reclaimableTotalBytes": {
+            "type": "number"
+          },
+          "unusedTaggedBytes": {
+            "type": "number"
+          },
+          "unusedTaggedCount": {
+            "type": "number"
+          },
+          "volumesReclaimable": {
+            "type": "number"
+          },
+          "volumesSize": {
+            "type": "number"
+          },
+          "volumesTotal": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "imagesTotal",
+          "imagesActive",
+          "imagesSize",
+          "imagesReclaimable",
+          "containersTotal",
+          "containersActive",
+          "containersSize",
+          "volumesTotal",
+          "volumesSize",
+          "volumesReclaimable",
+          "reclaimableTotalBytes",
+          "reclaimableFormatted",
+          "danglingBytes",
+          "danglingCount",
+          "unusedTaggedBytes",
+          "unusedTaggedCount"
+        ],
+        "type": [
+          "object",
+          "null"
+        ]
+      },
+      "FanSensor": {
+        "properties": {
+          "label": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "rpm": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "name",
+          "label",
+          "rpm"
+        ],
+        "type": "object"
+      },
+      "FleetSummary": {
+        "properties": {
+          "flagged": {
+            "type": "number"
+          },
+          "restarting": {
+            "type": "number"
+          },
+          "running": {
+            "type": "number"
+          },
+          "stopped": {
+            "type": "number"
+          },
+          "total": {
+            "type": "number"
+          },
+          "unhealthy": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "total",
+          "running",
+          "stopped",
+          "unhealthy",
+          "restarting",
+          "flagged"
+        ],
+        "type": "object"
+      },
+      "FullDashboardState": {
+        "properties": {
+          "config": {
+            "$ref": "#/components/schemas/UserConfigStore"
+          },
+          "containers": {
+            "items": {
+              "$ref": "#/components/schemas/ContainerItem"
+            },
+            "type": "array"
+          },
+          "diskTrends": {
+            "items": {
+              "$ref": "#/components/schemas/DiskTrend"
+            },
+            "type": "array"
+          },
+          "dockerDf": {
+            "$ref": "#/components/schemas/DockerSystemDf"
+          },
+          "glance": {
+            "$ref": "#/components/schemas/Glance"
+          },
+          "history": {
+            "items": {
+              "$ref": "#/components/schemas/HistoryPoint"
+            },
+            "type": "array"
+          },
+          "host": {
+            "$ref": "#/components/schemas/HostTelemetry"
+          },
+          "logSignals": {
+            "items": {
+              "$ref": "#/components/schemas/ContainerLogSignal"
+            },
+            "type": "array"
+          },
+          "probes": {
+            "items": {
+              "$ref": "#/components/schemas/ServiceProbeResult"
+            },
+            "type": "array"
+          },
+          "problems": {
+            "items": {
+              "$ref": "#/components/schemas/Problem"
+            },
+            "type": "array"
+          },
+          "reclaim": {
+            "$ref": "#/components/schemas/ReclaimReport"
+          },
+          "router": {
+            "$ref": "#/components/schemas/RouterTelemetry"
+          },
+          "routers": {
+            "$ref": "#/components/schemas/RouterFleet"
+          },
+          "serviceHealth": {
+            "items": {
+              "$ref": "#/components/schemas/ServiceHealthReport"
+            },
+            "type": "array"
+          },
+          "sources": {
+            "$ref": "#/components/schemas/DataSources"
+          }
+        },
+        "required": [
+          "host",
+          "containers",
+          "dockerDf",
+          "probes",
+          "config",
+          "history",
+          "sources"
+        ],
+        "type": "object"
+      },
+      "Glance": {
+        "properties": {
+          "cpuTempC": {
+            "type": "number"
+          },
+          "fleet": {
+            "$ref": "#/components/schemas/FleetSummary"
+          },
+          "hottestDrive": {
+            "$ref": "#/components/schemas/HottestDrive"
+          },
+          "load": {
+            "$ref": "#/components/schemas/LoadSummary"
+          },
+          "memory": {
+            "$ref": "#/components/schemas/MemoryBreakdown"
+          },
+          "pruneWorthwhile": {
+            "type": "boolean"
+          },
+          "rebootRequired": {
+            "type": "boolean"
+          },
+          "storage": {
+            "$ref": "#/components/schemas/StorageSummary"
+          },
+          "verdict": {
+            "$ref": "#/components/schemas/Verdict"
+          }
+        },
+        "required": [
+          "verdict",
+          "fleet",
+          "storage",
+          "memory",
+          "load",
+          "pruneWorthwhile",
+          "rebootRequired"
+        ],
+        "type": "object"
+      },
+      "GpuTelemetry": {
+        "properties": {
+          "clockMaxMhz": {
+            "type": "number"
+          },
+          "clockMhz": {
+            "type": "number"
+          },
+          "driver": {
+            "type": "string"
+          },
+          "fanSpeedPercent": {
+            "type": "number"
+          },
+          "id": {
+            "type": "string"
+          },
+          "memoryPercent": {
+            "type": "number"
+          },
+          "memoryTotalBytes": {
+            "type": "number"
+          },
+          "memoryUsedBytes": {
+            "type": "number"
+          },
+          "name": {
+            "type": "string"
+          },
+          "powerWatts": {
+            "type": "number"
+          },
+          "sharedMemory": {
+            "type": "boolean"
+          },
+          "temperatureC": {
+            "type": "number"
+          },
+          "utilizationPercent": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "utilizationPercent",
+          "memoryUsedBytes",
+          "memoryTotalBytes",
+          "memoryPercent"
+        ],
+        "type": "object"
+      },
+      "HealthProbe": {
+        "properties": {
+          "exitCode": {
+            "type": "number"
+          },
+          "output": {
+            "type": "string"
+          },
+          "start": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "start",
+          "exitCode",
+          "output"
+        ],
+        "type": "object"
+      },
+      "HealthResponse": {
+        "properties": {
+          "containerStatStreams": {
+            "type": "number"
+          },
+          "lastSampleAt": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "ok": {
+            "type": "boolean"
+          },
+          "sseClients": {
+            "type": "number"
+          },
+          "uptimeSeconds": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "ok",
+          "uptimeSeconds",
+          "sseClients",
+          "containerStatStreams",
+          "lastSampleAt"
+        ],
+        "type": "object"
+      },
+      "HistoryCoverage": {
+        "properties": {
+          "newest": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "oldest": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "totalPoints": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "oldest",
+          "newest",
+          "totalPoints"
+        ],
+        "type": "object"
+      },
+      "HistoryMultiResponse": {
+        "properties": {
+          "coverage": {
+            "$ref": "#/components/schemas/HistoryCoverage"
+          },
+          "range": {
+            "$ref": "#/components/schemas/HistoryRange"
+          },
+          "series": {
+            "items": {
+              "$ref": "#/components/schemas/HistorySeries"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "range",
+          "coverage",
+          "series"
+        ],
+        "type": "object"
+      },
+      "HistoryPoint": {
+        "properties": {
+          "battery": {
+            "type": "number"
+          },
+          "cpu": {
+            "type": "number"
+          },
+          "netRx": {
+            "type": "number"
+          },
+          "netTx": {
+            "type": "number"
+          },
+          "ram": {
+            "type": "number"
+          },
+          "temp": {
+            "type": "number"
+          },
+          "timestamp": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "timestamp",
+          "cpu",
+          "ram",
+          "netRx",
+          "netTx",
+          "temp"
+        ],
+        "type": "object"
+      },
+      "HistoryPointValue": {
+        "properties": {
+          "t": {
+            "type": "number"
+          },
+          "v": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "t",
+          "v"
+        ],
+        "type": "object"
+      },
+      "HistoryRange": {
+        "enum": [
+          "1h",
+          "6h",
+          "24h",
+          "7d",
+          "30d"
+        ],
+        "type": "string"
+      },
+      "HistorySeries": {
+        "properties": {
+          "bucketMs": {
+            "type": "number"
+          },
+          "metric": {
+            "$ref": "#/components/schemas/MetricKey"
+          },
+          "points": {
+            "items": {
+              "$ref": "#/components/schemas/HistoryPointValue"
+            },
+            "type": "array"
+          },
+          "range": {
+            "$ref": "#/components/schemas/HistoryRange"
+          },
+          "resolution": {
+            "enum": [
+              "fine",
+              "medium",
+              "coarse"
+            ],
+            "type": "string"
+          },
+          "stats": {
+            "$ref": "#/components/schemas/HistoryStats"
+          }
+        },
+        "required": [
+          "metric",
+          "range",
+          "resolution",
+          "bucketMs",
+          "points",
+          "stats"
+        ],
+        "type": "object"
+      },
+      "HistorySeriesResponse": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/HistorySeries"
+          },
+          {
+            "properties": {
+              "coverage": {
+                "$ref": "#/components/schemas/HistoryCoverage"
+              }
+            },
+            "required": [
+              "coverage"
+            ],
+            "type": "object"
+          }
+        ]
+      },
+      "HistoryStats": {
+        "properties": {
+          "avg": {
+            "type": "number"
+          },
+          "count": {
+            "type": "number"
+          },
+          "latest": {
+            "type": "number"
+          },
+          "max": {
+            "type": "number"
+          },
+          "min": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "min",
+          "max",
+          "avg",
+          "latest",
+          "count"
+        ],
+        "type": [
+          "object",
+          "null"
+        ]
+      },
+      "HostMode": {
+        "enum": [
+          "auto",
+          "lan",
+          "tailscale",
+          "custom"
+        ],
+        "type": "string"
+      },
+      "HostTelemetry": {
+        "properties": {
+          "battery": {
+            "$ref": "#/components/schemas/BatteryTelemetry"
+          },
+          "cpu": {
+            "$ref": "#/components/schemas/CpuInfo"
+          },
+          "diskIo": {
+            "items": {
+              "$ref": "#/components/schemas/DiskIo"
+            },
+            "type": "array"
+          },
+          "disks": {
+            "items": {
+              "$ref": "#/components/schemas/DiskMount"
+            },
+            "type": "array"
+          },
+          "fans": {
+            "items": {
+              "$ref": "#/components/schemas/FanSensor"
+            },
+            "type": "array"
+          },
+          "gpu": {
+            "items": {
+              "$ref": "#/components/schemas/GpuTelemetry"
+            },
+            "type": "array"
+          },
+          "hostname": {
+            "type": "string"
+          },
+          "kernel": {
+            "type": "string"
+          },
+          "memory": {
+            "$ref": "#/components/schemas/MemoryInfo"
+          },
+          "network": {
+            "items": {
+              "$ref": "#/components/schemas/NetworkInterface"
+            },
+            "type": "array"
+          },
+          "os": {
+            "type": "string"
+          },
+          "packageTempC": {
+            "type": "number"
+          },
+          "physicalDisks": {
+            "items": {
+              "$ref": "#/components/schemas/PhysicalDisk"
+            },
+            "type": "array"
+          },
+          "pressure": {
+            "$ref": "#/components/schemas/PressureInfo"
+          },
+          "rebootRequired": {
+            "type": "boolean"
+          },
+          "rebootRequiredPackages": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "thermals": {
+            "items": {
+              "$ref": "#/components/schemas/ThermalSensor"
+            },
+            "type": "array"
+          },
+          "throttle": {
+            "$ref": "#/components/schemas/CpuThrottle"
+          },
+          "timestamp": {
+            "type": "number"
+          },
+          "uptimeFormatted": {
+            "type": "string"
+          },
+          "uptimeInfo": {
+            "$ref": "#/components/schemas/UptimeInfo"
+          },
+          "uptimeSeconds": {
+            "type": "number"
+          },
+          "wan": {
+            "$ref": "#/components/schemas/WanTelemetry"
+          }
+        },
+        "required": [
+          "hostname",
+          "os",
+          "kernel",
+          "uptimeSeconds",
+          "uptimeFormatted",
+          "cpu",
+          "memory",
+          "disks",
+          "thermals",
+          "network",
+          "timestamp"
+        ],
+        "type": "object"
+      },
+      "HottestDrive": {
+        "properties": {
+          "model": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "tempC": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "name",
+          "model",
+          "tempC"
+        ],
+        "type": "object"
+      },
+      "IntegrationConfig": {
+        "additionalProperties": {
+          "type": "string"
+        },
+        "description": "Non-secret integration settings (e.g. `url`). Keys matching /(api[-_]?key|token|password|secret)/i are never present; see `integrationSecretsSet`.",
+        "type": "object"
+      },
+      "IntegrationConfigUpdate": {
+        "additionalProperties": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "description": "Integration settings to store. For secret keys: absent or \"\" keeps the stored value, null clears it.",
+        "type": "object"
+      },
+      "LoadSummary": {
+        "properties": {
+          "load1": {
+            "type": "number"
+          },
+          "perThread": {
+            "type": "number"
+          },
+          "severity": {
+            "$ref": "#/components/schemas/Severity"
+          },
+          "threads": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "load1",
+          "threads",
+          "perThread",
+          "severity"
+        ],
+        "type": "object"
+      },
+      "LogEntry": {
+        "properties": {
+          "detail": {},
+          "id": {
+            "type": "number"
+          },
+          "level": {
+            "$ref": "#/components/schemas/LogLevel"
+          },
+          "message": {
+            "type": "string"
+          },
+          "scope": {
+            "type": "string"
+          },
+          "t": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "id",
+          "t",
+          "level",
+          "scope",
+          "message"
+        ],
+        "type": "object"
+      },
+      "LogLevel": {
+        "enum": [
+          "debug",
+          "info",
+          "warn",
+          "error"
+        ],
+        "type": "string"
+      },
+      "LogLevelCounts": {
+        "properties": {
+          "debug": {
+            "type": "number"
+          },
+          "error": {
+            "type": "number"
+          },
+          "info": {
+            "type": "number"
+          },
+          "warn": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "debug",
+          "info",
+          "warn",
+          "error"
+        ],
+        "type": "object"
+      },
+      "LogsResponse": {
+        "properties": {
+          "counts": {
+            "$ref": "#/components/schemas/LogLevelCounts"
+          },
+          "entries": {
+            "items": {
+              "$ref": "#/components/schemas/LogEntry"
+            },
+            "type": "array"
+          },
+          "scopes": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "total": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "entries",
+          "total",
+          "counts",
+          "scopes"
+        ],
+        "type": "object"
+      },
+      "MemoryBreakdown": {
+        "properties": {
+          "appBytes": {
+            "type": "number"
+          },
+          "cacheBytes": {
+            "type": "number"
+          },
+          "detailed": {
+            "type": "boolean"
+          },
+          "freeBytes": {
+            "type": "number"
+          },
+          "otherBytes": {
+            "type": "number"
+          },
+          "totalBytes": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "appBytes",
+          "cacheBytes",
+          "freeBytes",
+          "otherBytes",
+          "totalBytes",
+          "detailed"
+        ],
+        "type": "object"
+      },
+      "MemoryInfo": {
+        "properties": {
+          "activeAnonBytes": {
+            "type": "number"
+          },
+          "availableBytes": {
+            "type": "number"
+          },
+          "buffersBytes": {
+            "type": "number"
+          },
+          "cachedBytes": {
+            "type": "number"
+          },
+          "freeBytes": {
+            "type": "number"
+          },
+          "inactiveAnonBytes": {
+            "type": "number"
+          },
+          "pageCacheBytes": {
+            "type": "number"
+          },
+          "swapInBytesPerSec": {
+            "type": "number"
+          },
+          "swapOutBytesPerSec": {
+            "type": "number"
+          },
+          "swapPercent": {
+            "type": "number"
+          },
+          "swapTotalBytes": {
+            "type": "number"
+          },
+          "swapUsedBytes": {
+            "type": "number"
+          },
+          "totalBytes": {
+            "type": "number"
+          },
+          "usedBytes": {
+            "type": "number"
+          },
+          "usedPercent": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "totalBytes",
+          "usedBytes",
+          "freeBytes",
+          "availableBytes",
+          "buffersBytes",
+          "cachedBytes",
+          "usedPercent",
+          "swapTotalBytes",
+          "swapUsedBytes",
+          "swapPercent"
+        ],
+        "type": "object"
+      },
+      "Meta": {
+        "properties": {
+          "apiLevel": {
+            "type": "integer"
+          },
+          "capabilities": {
+            "$ref": "#/components/schemas/Capabilities"
+          },
+          "hostname": {
+            "type": "string"
+          },
+          "instanceId": {
+            "type": "string"
+          },
+          "sources": {
+            "$ref": "#/components/schemas/DataSources"
+          },
+          "version": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "version",
+          "apiLevel",
+          "instanceId",
+          "hostname",
+          "capabilities",
+          "sources"
+        ],
+        "type": "object"
+      },
+      "MetricKey": {
+        "enum": [
+          "cpu",
+          "ram",
+          "swap",
+          "temp",
+          "netRx",
+          "netTx",
+          "disk",
+          "battery"
+        ],
+        "type": "string"
+      },
+      "NetworkInterface": {
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "rxBytesPerSec": {
+            "type": "number"
+          },
+          "rxTotalBytes": {
+            "type": "number"
+          },
+          "txBytesPerSec": {
+            "type": "number"
+          },
+          "txTotalBytes": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "name",
+          "rxBytesPerSec",
+          "txBytesPerSec",
+          "rxTotalBytes",
+          "txTotalBytes"
+        ],
+        "type": "object"
+      },
+      "OkResponse": {
+        "properties": {
+          "ok": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "ok"
+        ],
+        "type": "object"
+      },
+      "PhysicalDisk": {
+        "properties": {
+          "crcErrors": {
+            "type": "number"
+          },
+          "criticalWarnings": {
+            "type": "number"
+          },
+          "device": {
+            "type": "string"
+          },
+          "failureReasons": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "firmware": {
+            "type": "string"
+          },
+          "health": {
+            "$ref": "#/components/schemas/DiskHealthStatus"
+          },
+          "healthMessage": {
+            "type": "string"
+          },
+          "healthPercent": {
+            "type": "number"
+          },
+          "isSynthetic": {
+            "type": "boolean"
+          },
+          "mediaErrors": {
+            "type": "number"
+          },
+          "mediaType": {
+            "$ref": "#/components/schemas/DiskMediaType"
+          },
+          "model": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "partitions": {
+            "items": {
+              "$ref": "#/components/schemas/PhysicalDiskPartition"
+            },
+            "type": "array"
+          },
+          "pendingSectors": {
+            "type": "number"
+          },
+          "powerCycles": {
+            "type": "number"
+          },
+          "powerOnHours": {
+            "type": "number"
+          },
+          "protocol": {
+            "$ref": "#/components/schemas/DiskProtocol"
+          },
+          "reallocatedSectors": {
+            "type": "number"
+          },
+          "rotationRate": {
+            "type": "number"
+          },
+          "rotational": {
+            "type": "boolean"
+          },
+          "serial": {
+            "type": "string"
+          },
+          "sizeBytes": {
+            "type": "number"
+          },
+          "smartAttributes": {
+            "items": {
+              "$ref": "#/components/schemas/SmartAttribute"
+            },
+            "type": "array"
+          },
+          "smartEnabled": {
+            "type": "boolean"
+          },
+          "tbr": {
+            "type": "number"
+          },
+          "tbw": {
+            "type": "number"
+          },
+          "tempC": {
+            "type": "number"
+          },
+          "uncorrectableSectors": {
+            "type": "number"
+          },
+          "unsafeShutdowns": {
+            "type": "number"
+          },
+          "vendor": {
+            "type": "string"
+          },
+          "wearoutPercent": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "device",
+          "name",
+          "model",
+          "protocol",
+          "mediaType",
+          "rotational",
+          "sizeBytes",
+          "health",
+          "partitions"
+        ],
+        "type": "object"
+      },
+      "PhysicalDiskPartition": {
+        "properties": {
+          "device": {
+            "type": "string"
+          },
+          "freeBytes": {
+            "type": "number"
+          },
+          "fsType": {
+            "type": "string"
+          },
+          "label": {
+            "type": "string"
+          },
+          "mountPoint": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "sizeBytes": {
+            "type": "number"
+          },
+          "usedBytes": {
+            "type": "number"
+          },
+          "usedPercent": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "device",
+          "name"
+        ],
+        "type": "object"
+      },
+      "PowerAction": {
+        "enum": [
+          "shutdown",
+          "reboot"
+        ],
+        "type": "string"
+      },
+      "PowerActionRequest": {
+        "properties": {
+          "confirmation": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "confirmation"
+        ],
+        "type": "object"
+      },
+      "PowerActionResponse": {
+        "properties": {
+          "action": {
+            "$ref": "#/components/schemas/PowerAction"
+          },
+          "mechanism": {
+            "type": "string"
+          },
+          "ok": {
+            "type": "boolean"
+          },
+          "scheduledInMs": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "ok",
+          "action",
+          "scheduledInMs",
+          "mechanism"
+        ],
+        "type": "object"
+      },
+      "PowerCapability": {
+        "properties": {
+          "confirmationPhrase": {
+            "type": "string"
+          },
+          "description": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "enabled": {
+            "type": "boolean"
+          },
+          "inContainer": {
+            "type": "boolean"
+          },
+          "mechanism": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "reason": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "enabled",
+          "mechanism",
+          "description",
+          "inContainer",
+          "confirmationPhrase"
+        ],
+        "type": "object"
+      },
+      "PressureInfo": {
+        "properties": {
+          "cpu": {
+            "$ref": "#/components/schemas/PressureMetric"
+          },
+          "io": {
+            "$ref": "#/components/schemas/PressureMetric"
+          },
+          "memory": {
+            "$ref": "#/components/schemas/PressureMetric"
+          }
+        },
+        "type": "object"
+      },
+      "PressureMetric": {
+        "properties": {
+          "full10": {
+            "type": "number"
+          },
+          "full60": {
+            "type": "number"
+          },
+          "some10": {
+            "type": "number"
+          },
+          "some60": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "some10",
+          "some60",
+          "full10",
+          "full60"
+        ],
+        "type": "object"
+      },
+      "Problem": {
+        "properties": {
+          "detail": {
+            "type": "string"
+          },
+          "id": {
+            "type": "string"
+          },
+          "label": {
+            "type": "string"
+          },
+          "scope": {
+            "enum": [
+              "host",
+              "disk",
+              "container",
+              "probe"
+            ],
+            "type": "string"
+          },
+          "severity": {
+            "$ref": "#/components/schemas/Severity"
+          }
+        },
+        "required": [
+          "id",
+          "severity",
+          "scope",
+          "label",
+          "detail"
+        ],
+        "type": "object"
+      },
+      "ProcessItem": {
+        "properties": {
+          "cmd": {
+            "type": "string"
+          },
+          "cpuPercent": {
+            "type": "number"
+          },
+          "memBytes": {
+            "type": "number"
+          },
+          "memPercent": {
+            "type": "number"
+          },
+          "name": {
+            "type": "string"
+          },
+          "netRxBytesPerSec": {
+            "type": "number"
+          },
+          "netTxBytesPerSec": {
+            "type": "number"
+          },
+          "pid": {
+            "type": "number"
+          },
+          "ppid": {
+            "type": "number"
+          },
+          "user": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "pid",
+          "user",
+          "name",
+          "cmd",
+          "cpuPercent",
+          "memPercent",
+          "memBytes"
+        ],
+        "type": "object"
+      },
+      "ProcessSort": {
+        "enum": [
+          "cpu",
+          "mem",
+          "net"
+        ],
+        "type": "string"
+      },
+      "ProcessesResponse": {
+        "properties": {
+          "count": {
+            "type": "number"
+          },
+          "processes": {
+            "items": {
+              "$ref": "#/components/schemas/ProcessItem"
+            },
+            "type": "array"
+          },
+          "sortBy": {
+            "$ref": "#/components/schemas/ProcessSort"
+          }
+        },
+        "required": [
+          "processes",
+          "count",
+          "sortBy"
+        ],
+        "type": "object"
+      },
+      "PruneRequest": {
+        "properties": {
+          "scope": {
+            "$ref": "#/components/schemas/PruneScope"
+          }
+        },
+        "type": "object"
+      },
+      "PruneResponse": {
+        "properties": {
+          "scope": {
+            "$ref": "#/components/schemas/PruneScope"
+          },
+          "spaceReclaimedBytes": {
+            "type": "number"
+          },
+          "success": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "success",
+          "spaceReclaimedBytes",
+          "scope"
+        ],
+        "type": "object"
+      },
+      "PruneScope": {
+        "enum": [
+          "dangling",
+          "all"
+        ],
+        "type": "string"
+      },
+      "PulseLevel": {
+        "enum": [
+          "ok",
+          "warn",
+          "crit",
+          "sample"
+        ],
+        "type": "string"
+      },
+      "ReclaimEntry": {
+        "properties": {
+          "bytes": {
+            "type": "number"
+          },
+          "fileCount": {
+            "type": "number"
+          },
+          "isActive": {
+            "type": "boolean"
+          },
+          "isSeeding": {
+            "type": "boolean"
+          },
+          "linkedBytes": {
+            "type": "number"
+          },
+          "linkedFiles": {
+            "type": "number"
+          },
+          "name": {
+            "type": "string"
+          },
+          "path": {
+            "type": "string"
+          },
+          "reclaimable": {
+            "type": "boolean"
+          },
+          "torrentState": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "path",
+          "bytes",
+          "fileCount",
+          "isActive",
+          "isSeeding",
+          "linkedFiles",
+          "linkedBytes",
+          "reclaimable"
+        ],
+        "type": "object"
+      },
+      "ReclaimReport": {
+        "properties": {
+          "entries": {
+            "items": {
+              "$ref": "#/components/schemas/ReclaimEntry"
+            },
+            "type": "array"
+          },
+          "finishedFiles": {
+            "type": "number"
+          },
+          "finishedLinkedFiles": {
+            "type": "number"
+          },
+          "finishedUnlinkedBytes": {
+            "type": "number"
+          },
+          "generatedAt": {
+            "type": "number"
+          },
+          "linkedFiles": {
+            "type": "number"
+          },
+          "reclaimableBytes": {
+            "type": "number"
+          },
+          "reclaimableCount": {
+            "type": "number"
+          },
+          "roots": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "scannedRoots": {
+            "type": "number"
+          },
+          "source": {
+            "type": "string"
+          },
+          "totalBytes": {
+            "type": "number"
+          },
+          "totalFiles": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "generatedAt",
+          "roots",
+          "scannedRoots",
+          "totalBytes",
+          "entries",
+          "reclaimableBytes",
+          "reclaimableCount",
+          "totalFiles",
+          "linkedFiles",
+          "finishedFiles",
+          "finishedLinkedFiles",
+          "finishedUnlinkedBytes",
+          "source"
+        ],
+        "type": "object"
+      },
+      "RouterAdGuard": {
+        "properties": {
+          "dns_responding": {
+            "type": "boolean"
+          },
+          "port53_tcp": {
+            "type": "boolean"
+          },
+          "port53_udp": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "port53_tcp",
+          "port53_udp",
+          "dns_responding"
+        ],
+        "type": "object"
+      },
+      "RouterApInfo": {
+        "properties": {
+          "bridge_dev": {
+            "type": "string"
+          },
+          "upstream_ip": {
+            "type": "string"
+          },
+          "upstream_latency_ms": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "upstream_reachable": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "upstream_ip",
+          "upstream_reachable",
+          "upstream_latency_ms",
+          "bridge_dev"
+        ],
+        "type": "object"
+      },
+      "RouterConfig": {
+        "properties": {
+          "enabled": {
+            "type": "boolean"
+          },
+          "hasPassword": {
+            "type": "boolean"
+          },
+          "host": {
+            "type": "string"
+          },
+          "id": {
+            "type": "string"
+          },
+          "label": {
+            "type": "string"
+          },
+          "port": {
+            "type": "number"
+          },
+          "role": {
+            "$ref": "#/components/schemas/RouterRole"
+          },
+          "ssl": {
+            "type": "boolean"
+          },
+          "username": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "label",
+          "host",
+          "username",
+          "role",
+          "enabled"
+        ],
+        "type": "object"
+      },
+      "RouterConnectedClient": {
+        "properties": {
+          "connection_type": {
+            "type": "string"
+          },
+          "hostname": {
+            "type": "string"
+          },
+          "ip": {
+            "type": "string"
+          },
+          "mac": {
+            "type": "string"
+          },
+          "signal_dbm": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "tx_rate_mbps": {
+            "type": [
+              "number",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "hostname",
+          "ip",
+          "mac",
+          "connection_type",
+          "signal_dbm",
+          "tx_rate_mbps"
+        ],
+        "type": "object"
+      },
+      "RouterFleet": {
+        "properties": {
+          "nodes": {
+            "items": {
+              "$ref": "#/components/schemas/RouterTelemetry"
+            },
+            "type": "array"
+          },
+          "summary": {
+            "$ref": "#/components/schemas/RouterFleetSummary"
+          }
+        },
+        "required": [
+          "nodes",
+          "summary"
+        ],
+        "type": "object"
+      },
+      "RouterFleetSummary": {
+        "properties": {
+          "live": {
+            "type": "number"
+          },
+          "offline": {
+            "type": "number"
+          },
+          "stale": {
+            "type": "number"
+          },
+          "total": {
+            "type": "number"
+          },
+          "totalClients": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "total",
+          "live",
+          "stale",
+          "offline",
+          "totalClients"
+        ],
+        "type": "object"
+      },
+      "RouterIspBandwidth": {
+        "properties": {
+          "interface": {
+            "type": "string"
+          },
+          "label": {
+            "type": "string"
+          },
+          "month_rx_bytes": {
+            "type": "number"
+          },
+          "month_tx_bytes": {
+            "type": "number"
+          },
+          "role": {
+            "$ref": "#/components/schemas/RouterWanRole"
+          },
+          "today_rx_bytes": {
+            "type": "number"
+          },
+          "today_tx_bytes": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "interface",
+          "label",
+          "role",
+          "today_rx_bytes",
+          "today_tx_bytes",
+          "month_rx_bytes",
+          "month_tx_bytes"
+        ],
+        "type": "object"
+      },
+      "RouterMemory": {
+        "properties": {
+          "available_bytes": {
+            "type": "number"
+          },
+          "swap_free_bytes": {
+            "type": "number"
+          },
+          "swap_total_bytes": {
+            "type": "number"
+          },
+          "swap_used_percent": {
+            "type": "number"
+          },
+          "total_bytes": {
+            "type": "number"
+          },
+          "used_bytes": {
+            "type": "number"
+          },
+          "used_percent": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "total_bytes",
+          "available_bytes",
+          "used_bytes",
+          "used_percent",
+          "swap_total_bytes",
+          "swap_free_bytes",
+          "swap_used_percent"
+        ],
+        "type": "object"
+      },
+      "RouterMultiWan": {
+        "properties": {
+          "active": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "failover": {
+            "type": "boolean"
+          },
+          "interfaces": {
+            "items": {
+              "$ref": "#/components/schemas/RouterWanInterface"
+            },
+            "type": "array"
+          },
+          "source": {
+            "enum": [
+              "mwan3",
+              "sysfs"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "source",
+          "interfaces",
+          "active",
+          "failover"
+        ],
+        "type": "object"
+      },
+      "RouterProbeRequest": {
+        "properties": {
+          "host": {
+            "type": "string"
+          },
+          "password": {
+            "type": "string"
+          },
+          "port": {
+            "type": "number"
+          },
+          "role": {
+            "$ref": "#/components/schemas/RouterRole"
+          },
+          "ssl": {
+            "type": "boolean"
+          },
+          "username": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "host"
+        ],
+        "type": "object"
+      },
+      "RouterProbeResponse": {
+        "properties": {
+          "error": {
+            "type": "string"
+          },
+          "hostname": {
+            "type": "string"
+          },
+          "kernel": {
+            "type": "string"
+          },
+          "model": {
+            "type": "string"
+          },
+          "ok": {
+            "type": "boolean"
+          },
+          "release": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "ok"
+        ],
+        "type": "object"
+      },
+      "RouterRole": {
+        "enum": [
+          "gateway",
+          "ap"
+        ],
+        "type": "string"
+      },
+      "RouterStorage": {
+        "properties": {
+          "free_bytes": {
+            "type": "number"
+          },
+          "mount": {
+            "type": "string"
+          },
+          "total_bytes": {
+            "type": "number"
+          },
+          "used_bytes": {
+            "type": "number"
+          },
+          "used_percent": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "mount",
+          "total_bytes",
+          "free_bytes",
+          "used_bytes",
+          "used_percent"
+        ],
+        "type": [
+          "object",
+          "null"
+        ]
+      },
+      "RouterSystem": {
+        "properties": {
+          "cpu_count": {
+            "type": "number"
+          },
+          "cpu_usage_percent": {
+            "type": "number"
+          },
+          "hostname": {
+            "type": "string"
+          },
+          "kernel": {
+            "type": "string"
+          },
+          "load_average": {
+            "items": {
+              "type": "number"
+            },
+            "maxItems": 3,
+            "minItems": 3,
+            "type": "array"
+          },
+          "memory": {
+            "$ref": "#/components/schemas/RouterMemory"
+          },
+          "model": {
+            "type": "string"
+          },
+          "uptime_secs": {
+            "type": "number"
+          },
+          "usb_storage": {
+            "$ref": "#/components/schemas/RouterStorage"
+          }
+        },
+        "required": [
+          "hostname",
+          "model",
+          "kernel",
+          "uptime_secs",
+          "load_average",
+          "cpu_count",
+          "cpu_usage_percent",
+          "memory",
+          "usb_storage"
+        ],
+        "type": "object"
+      },
+      "RouterTelemetry": {
+        "properties": {
+          "data": {
+            "$ref": "#/components/schemas/RouterTelemetryPayload"
+          },
+          "endpoint": {
+            "type": "string"
+          },
+          "error": {
+            "type": "string"
+          },
+          "fetchedAt": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "id": {
+            "type": "string"
+          },
+          "label": {
+            "type": "string"
+          },
+          "role": {
+            "$ref": "#/components/schemas/RouterRole"
+          },
+          "status": {
+            "enum": [
+              "live",
+              "stale",
+              "offline"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "status",
+          "endpoint",
+          "fetchedAt",
+          "data"
+        ],
+        "type": "object"
+      },
+      "RouterTelemetryPayload": {
+        "properties": {
+          "adguard": {
+            "$ref": "#/components/schemas/RouterAdGuard"
+          },
+          "ap": {
+            "$ref": "#/components/schemas/RouterApInfo"
+          },
+          "isp_bandwidth": {
+            "items": {
+              "$ref": "#/components/schemas/RouterIspBandwidth"
+            },
+            "type": "array"
+          },
+          "multi_wan": {
+            "$ref": "#/components/schemas/RouterMultiWan"
+          },
+          "role": {
+            "$ref": "#/components/schemas/RouterRole"
+          },
+          "system": {
+            "$ref": "#/components/schemas/RouterSystem"
+          },
+          "timestamp": {
+            "type": "number"
+          },
+          "version": {
+            "type": "string"
+          },
+          "wifi": {
+            "$ref": "#/components/schemas/RouterWifi"
+          }
+        },
+        "required": [
+          "timestamp",
+          "version",
+          "system"
+        ],
+        "type": [
+          "object",
+          "null"
+        ]
+      },
+      "RouterUpsertRequest": {
+        "properties": {
+          "enabled": {
+            "type": "boolean"
+          },
+          "host": {
+            "type": "string"
+          },
+          "id": {
+            "type": "string"
+          },
+          "label": {
+            "type": "string"
+          },
+          "password": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "port": {
+            "type": "number"
+          },
+          "role": {
+            "$ref": "#/components/schemas/RouterRole"
+          },
+          "ssl": {
+            "type": "boolean"
+          },
+          "username": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "label",
+          "host"
+        ],
+        "type": "object"
+      },
+      "RouterWanInterface": {
+        "properties": {
+          "device": {
+            "type": "string"
+          },
+          "label": {
+            "type": "string"
+          },
+          "latency_ms": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "name": {
+            "type": "string"
+          },
+          "online": {
+            "type": "boolean"
+          },
+          "role": {
+            "$ref": "#/components/schemas/RouterWanRole"
+          },
+          "rx_rate_mbps": {
+            "type": "number"
+          },
+          "status": {
+            "type": "string"
+          },
+          "tx_rate_mbps": {
+            "type": "number"
+          },
+          "uptime": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "name",
+          "device",
+          "label",
+          "role",
+          "status",
+          "online",
+          "latency_ms",
+          "uptime"
+        ],
+        "type": "object"
+      },
+      "RouterWanRole": {
+        "enum": [
+          "primary",
+          "backup"
+        ],
+        "type": "string"
+      },
+      "RouterWifi": {
+        "properties": {
+          "clients": {
+            "items": {
+              "$ref": "#/components/schemas/RouterConnectedClient"
+            },
+            "type": "array"
+          },
+          "radios": {
+            "items": {
+              "$ref": "#/components/schemas/RouterWifiRadio"
+            },
+            "type": "array"
+          },
+          "total_clients": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "total_clients",
+          "radios"
+        ],
+        "type": "object"
+      },
+      "RouterWifiRadio": {
+        "properties": {
+          "channel": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "clients": {
+            "type": "number"
+          },
+          "device": {
+            "type": "string"
+          },
+          "frequency_ghz": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "mode": {
+            "type": "string"
+          },
+          "ssid": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "device",
+          "ssid",
+          "mode",
+          "channel",
+          "frequency_ghz",
+          "clients"
+        ],
+        "type": "object"
+      },
+      "RoutersResponse": {
+        "properties": {
+          "configs": {
+            "items": {
+              "$ref": "#/components/schemas/RouterConfig"
+            },
+            "type": "array"
+          },
+          "fleet": {
+            "$ref": "#/components/schemas/RouterFleet"
+          }
+        },
+        "required": [
+          "fleet",
+          "configs"
+        ],
+        "type": "object"
+      },
+      "ServiceHealthIssue": {
+        "properties": {
+          "message": {
+            "type": "string"
+          },
+          "source": {
+            "type": "string"
+          },
+          "type": {
+            "enum": [
+              "warning",
+              "error"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "source",
+          "type",
+          "message"
+        ],
+        "type": "object"
+      },
+      "ServiceHealthReport": {
+        "properties": {
+          "checkedAt": {
+            "type": "number"
+          },
+          "failureWindowHours": {
+            "type": "number"
+          },
+          "issues": {
+            "items": {
+              "$ref": "#/components/schemas/ServiceHealthIssue"
+            },
+            "type": "array"
+          },
+          "name": {
+            "type": "string"
+          },
+          "recentFailures": {
+            "type": "number"
+          },
+          "service": {
+            "type": "string"
+          },
+          "unreachable": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "service",
+          "issues",
+          "failureWindowHours",
+          "checkedAt"
+        ],
+        "type": "object"
+      },
+      "ServiceProbeResult": {
+        "properties": {
+          "lastChecked": {
+            "type": "number"
+          },
+          "latencyMs": {
+            "type": "number"
+          },
+          "name": {
+            "type": "string"
+          },
+          "notes": {
+            "type": "string"
+          },
+          "port": {
+            "type": "number"
+          },
+          "status": {
+            "enum": [
+              "up",
+              "down",
+              "unauthorized",
+              "redirect"
+            ],
+            "type": "string"
+          },
+          "statusCode": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "url": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "url",
+          "port",
+          "statusCode",
+          "status",
+          "latencyMs",
+          "lastChecked"
+        ],
+        "type": "object"
+      },
+      "SettingsUpdateRequest": {
+        "properties": {
+          "alertCooldownMinutes": {
+            "type": "number"
+          },
+          "alertMinSeverity": {
+            "$ref": "#/components/schemas/AlertMinSeverity"
+          },
+          "alertTelegramBotToken": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "alertTelegramChatId": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "alertWhatsappApiKey": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "alertWhatsappPhone": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "customHostUrl": {
+            "type": "string"
+          },
+          "defaultHostMode": {
+            "$ref": "#/components/schemas/HostMode"
+          },
+          "lanIp": {
+            "type": "string"
+          },
+          "refreshIntervalSec": {
+            "type": "number"
+          },
+          "tailscaleIp": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "Severity": {
+        "enum": [
+          "ok",
+          "warn",
+          "crit"
+        ],
+        "type": "string"
+      },
+      "SmartAttribute": {
+        "properties": {
+          "description": {
+            "type": "string"
+          },
+          "id": {
+            "type": "number"
+          },
+          "name": {
+            "type": "string"
+          },
+          "rawFormatted": {
+            "type": "string"
+          },
+          "rawValue": {
+            "type": "number"
+          },
+          "status": {
+            "enum": [
+              "ok",
+              "warn",
+              "crit"
+            ],
+            "type": "string"
+          },
+          "threshold": {
+            "type": "number"
+          },
+          "value": {
+            "type": "number"
+          },
+          "worst": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "value",
+          "worst",
+          "threshold",
+          "rawValue",
+          "rawFormatted",
+          "status"
+        ],
+        "type": "object"
+      },
+      "SmartDisksResponse": {
+        "properties": {
+          "count": {
+            "type": "number"
+          },
+          "physicalDisks": {
+            "items": {
+              "$ref": "#/components/schemas/PhysicalDisk"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "physicalDisks",
+          "count"
+        ],
+        "type": "object"
+      },
+      "SmartRefreshResponse": {
+        "properties": {
+          "count": {
+            "type": "number"
+          },
+          "physicalDisks": {
+            "items": {
+              "$ref": "#/components/schemas/PhysicalDisk"
+            },
+            "type": "array"
+          },
+          "success": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "success",
+          "count",
+          "physicalDisks"
+        ],
+        "type": "object"
+      },
+      "SpeedtestHistoryResponse": {
+        "properties": {
+          "history": {
+            "items": {
+              "$ref": "#/components/schemas/SpeedtestResult"
+            },
+            "type": "array"
+          },
+          "progress": {
+            "$ref": "#/components/schemas/SpeedtestProgress"
+          }
+        },
+        "required": [
+          "history",
+          "progress"
+        ],
+        "type": "object"
+      },
+      "SpeedtestProgress": {
+        "properties": {
+          "currentMbps": {
+            "type": "number"
+          },
+          "downloadMbps": {
+            "type": "number"
+          },
+          "error": {
+            "type": "string"
+          },
+          "phase": {
+            "enum": [
+              "idle",
+              "ping",
+              "download",
+              "upload",
+              "complete",
+              "error"
+            ],
+            "type": "string"
+          },
+          "pingMs": {
+            "type": "number"
+          },
+          "progressPercent": {
+            "type": "number"
+          },
+          "uploadMbps": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "phase",
+          "currentMbps",
+          "progressPercent"
+        ],
+        "type": [
+          "object",
+          "null"
+        ]
+      },
+      "SpeedtestProgressResponse": {
+        "properties": {
+          "progress": {
+            "$ref": "#/components/schemas/SpeedtestProgress"
+          }
+        },
+        "required": [
+          "progress"
+        ],
+        "type": "object"
+      },
+      "SpeedtestResult": {
+        "properties": {
+          "downloadMbps": {
+            "type": "number"
+          },
+          "id": {
+            "type": "string"
+          },
+          "jitterMs": {
+            "type": "number"
+          },
+          "pingMs": {
+            "type": "number"
+          },
+          "server": {
+            "type": "string"
+          },
+          "timestamp": {
+            "type": "number"
+          },
+          "uploadMbps": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "id",
+          "timestamp",
+          "downloadMbps",
+          "uploadMbps",
+          "pingMs"
+        ],
+        "type": "object"
+      },
+      "SpeedtestRunResponse": {
+        "properties": {
+          "ok": {
+            "type": "boolean"
+          },
+          "result": {
+            "$ref": "#/components/schemas/SpeedtestResult"
+          }
+        },
+        "required": [
+          "ok",
+          "result"
+        ],
+        "type": "object"
+      },
+      "StorageSummary": {
+        "properties": {
+          "freeBytes": {
+            "type": "number"
+          },
+          "tightestMount": {
+            "type": "string"
+          },
+          "tightestPercent": {
+            "type": "number"
+          },
+          "totalBytes": {
+            "type": "number"
+          },
+          "usedBytes": {
+            "type": "number"
+          },
+          "usedPercent": {
+            "type": "number"
+          },
+          "volumeCount": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "usedPercent",
+          "usedBytes",
+          "totalBytes",
+          "freeBytes",
+          "tightestMount",
+          "tightestPercent",
+          "volumeCount"
+        ],
+        "type": [
+          "object",
+          "null"
+        ]
+      },
+      "ThermalSensor": {
+        "properties": {
+          "isCritical": {
+            "type": "boolean"
+          },
+          "label": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "tempC": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "name",
+          "label",
+          "tempC",
+          "isCritical"
+        ],
+        "type": "object"
+      },
+      "UptimeInfo": {
+        "properties": {
+          "bootFormatted": {
+            "type": "string"
+          },
+          "bootTime": {
+            "type": "number"
+          },
+          "days": {
+            "type": "number"
+          },
+          "formatted": {
+            "type": "string"
+          },
+          "hours": {
+            "type": "number"
+          },
+          "lifetimeActivePercent": {
+            "type": "number"
+          },
+          "lifetimeIdlePercent": {
+            "type": "number"
+          },
+          "minutes": {
+            "type": "number"
+          },
+          "seconds": {
+            "type": "number"
+          },
+          "status": {
+            "enum": [
+              "stable",
+              "fresh_boot",
+              "long_running"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "seconds",
+          "formatted",
+          "bootTime",
+          "bootFormatted",
+          "days",
+          "hours",
+          "minutes",
+          "status"
+        ],
+        "type": "object"
+      },
+      "UserConfigStore": {
+        "properties": {
+          "containers": {
+            "additionalProperties": {
+              "$ref": "#/components/schemas/ContainerOverride"
+            },
+            "type": "object"
+          },
+          "customApps": {
+            "items": {
+              "$ref": "#/components/schemas/CustomAppBookmark"
+            },
+            "type": "array"
+          },
+          "routers": {
+            "items": {
+              "$ref": "#/components/schemas/RouterConfig"
+            },
+            "type": "array"
+          },
+          "settings": {
+            "$ref": "#/components/schemas/DashboardSettings"
+          }
+        },
+        "required": [
+          "settings",
+          "containers",
+          "customApps"
+        ],
+        "type": "object"
+      },
+      "Verdict": {
+        "properties": {
+          "body": {
+            "type": "string"
+          },
+          "lead": {
+            "type": "string"
+          },
+          "level": {
+            "$ref": "#/components/schemas/PulseLevel"
+          },
+          "text": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "level",
+          "lead",
+          "body",
+          "text"
+        ],
+        "type": "object"
+      },
+      "WanRefreshResponse": {
+        "properties": {
+          "ok": {
+            "type": "boolean"
+          },
+          "wan": {
+            "$ref": "#/components/schemas/WanTelemetry"
+          }
+        },
+        "required": [
+          "ok",
+          "wan"
+        ],
+        "type": "object"
+      },
+      "WanTelemetry": {
+        "properties": {
+          "city": {
+            "type": "string"
+          },
+          "country": {
+            "type": "string"
+          },
+          "countryCode": {
+            "type": "string"
+          },
+          "isp": {
+            "type": "string"
+          },
+          "lastChecked": {
+            "type": "number"
+          },
+          "pingMs": {
+            "type": "number"
+          },
+          "publicIp": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      }
+    },
+    "securitySchemes": {
+      "deviceToken": {
+        "description": "Paired-device token. Required for every state-changing operation once control pairing (Phase 2) is enabled; reads stay open.",
+        "scheme": "bearer",
+        "type": "http"
+      }
+    }
+  },
+  "info": {
+    "description": "Guardian Core API v1. Reads are open; state-changing operations require a paired device token. `/api/*` is an alias of `/api/v1/*` for one minor version.",
+    "license": {
+      "identifier": "MIT",
+      "name": "MIT"
+    },
+    "title": "Guardian API",
+    "version": "1.0.0"
+  },
+  "openapi": "3.1.0",
+  "paths": {
+    "/api/v1/config": {
+      "get": {
+        "operationId": "getConfig",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UserConfigStore"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Unexpected server error"
+          }
+        },
+        "summary": "User configuration, with all secrets removed",
+        "tags": [
+          "config"
+        ]
+      }
+    },
+    "/api/v1/config/settings": {
+      "post": {
+        "operationId": "updateSettings",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SettingsUpdateRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UserConfigStore"
+                }
+              }
+            },
+            "description": "The updated configuration"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Invalid settings payload"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Missing or invalid device token"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Unexpected server error"
+          }
+        },
+        "security": [
+          {
+            "deviceToken": []
+          }
+        ],
+        "summary": "Patch dashboard settings",
+        "tags": [
+          "config"
+        ]
+      }
+    },
+    "/api/v1/containers/{id}/logs": {
+      "get": {
+        "operationId": "getContainerLogs",
+        "parameters": [
+          {
+            "description": "Container id or name",
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "description": "Container id or name",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Lines to return, 1..2000 (default 200)",
+            "in": "query",
+            "name": "tail",
+            "required": false,
+            "schema": {
+              "description": "Lines to return, 1..2000 (default 200)",
+              "type": [
+                "integer",
+                "null"
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ContainerLogsResponse"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Unexpected server error"
+          }
+        },
+        "summary": "Recent stdout/stderr lines of a container",
+        "tags": [
+          "containers"
+        ]
+      }
+    },
+    "/api/v1/containers/{id}/restart": {
+      "post": {
+        "operationId": "restartContainer",
+        "parameters": [
+          {
+            "description": "Container id or name",
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "description": "Container id or name",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ContainerActionResponse"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Missing or invalid device token"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Unexpected server error"
+          }
+        },
+        "security": [
+          {
+            "deviceToken": []
+          }
+        ],
+        "summary": "Restart a container",
+        "tags": [
+          "containers"
+        ]
+      }
+    },
+    "/api/v1/containers/{id}/start": {
+      "post": {
+        "operationId": "startContainer",
+        "parameters": [
+          {
+            "description": "Container id or name",
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "description": "Container id or name",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ContainerActionResponse"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Missing or invalid device token"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Unexpected server error"
+          }
+        },
+        "security": [
+          {
+            "deviceToken": []
+          }
+        ],
+        "summary": "Start a container",
+        "tags": [
+          "containers"
+        ]
+      }
+    },
+    "/api/v1/containers/{id}/stop": {
+      "post": {
+        "operationId": "stopContainer",
+        "parameters": [
+          {
+            "description": "Container id or name",
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "description": "Container id or name",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ContainerActionResponse"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Missing or invalid device token"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Unexpected server error"
+          }
+        },
+        "security": [
+          {
+            "deviceToken": []
+          }
+        ],
+        "summary": "Stop a container",
+        "tags": [
+          "containers"
+        ]
+      }
+    },
+    "/api/v1/containers/{id}/update": {
+      "post": {
+        "description": "The container is recreated, so it comes back with a new id (`newId`).",
+        "operationId": "updateContainer",
+        "parameters": [
+          {
+            "description": "Container id or name",
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "description": "Container id or name",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ContainerUpdateResponse"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Missing or invalid device token"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Unexpected server error"
+          }
+        },
+        "security": [
+          {
+            "deviceToken": []
+          }
+        ],
+        "summary": "Pull the latest image and recreate the container",
+        "tags": [
+          "containers"
+        ]
+      }
+    },
+    "/api/v1/containers/{name}/custom": {
+      "post": {
+        "operationId": "updateContainerOverride",
+        "parameters": [
+          {
+            "description": "Container name (overrides are keyed by name)",
+            "in": "path",
+            "name": "name",
+            "required": true,
+            "schema": {
+              "description": "Container name (overrides are keyed by name)",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ContainerOverrideUpdate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UserConfigStore"
+                }
+              }
+            },
+            "description": "The updated configuration"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Invalid container override payload"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Missing or invalid device token"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Unexpected server error"
+          }
+        },
+        "security": [
+          {
+            "deviceToken": []
+          }
+        ],
+        "summary": "Set display overrides and integration for a container",
+        "tags": [
+          "config"
+        ]
+      }
+    },
+    "/api/v1/custom-apps": {
+      "post": {
+        "operationId": "upsertCustomApp",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CustomAppUpsertRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UserConfigStore"
+                }
+              }
+            },
+            "description": "The updated configuration"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "A bookmark requires a name and a url"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Missing or invalid device token"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Unexpected server error"
+          }
+        },
+        "security": [
+          {
+            "deviceToken": []
+          }
+        ],
+        "summary": "Create or update a custom app bookmark",
+        "tags": [
+          "config"
+        ]
+      }
+    },
+    "/api/v1/custom-apps/{id}": {
+      "delete": {
+        "operationId": "deleteCustomApp",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UserConfigStore"
+                }
+              }
+            },
+            "description": "The updated configuration"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Missing or invalid device token"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Unexpected server error"
+          }
+        },
+        "security": [
+          {
+            "deviceToken": []
+          }
+        ],
+        "summary": "Delete a custom app bookmark",
+        "tags": [
+          "config"
+        ]
+      }
+    },
+    "/api/v1/disks/smart": {
+      "get": {
+        "operationId": "getSmartDisks",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SmartDisksResponse"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Unexpected server error"
+          }
+        },
+        "summary": "Physical disks with S.M.A.R.T. health (cached, 60 s TTL)",
+        "tags": [
+          "storage"
+        ]
+      }
+    },
+    "/api/v1/disks/smart/refresh": {
+      "post": {
+        "operationId": "refreshSmartDisks",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SmartRefreshResponse"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Missing or invalid device token"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Unexpected server error"
+          }
+        },
+        "security": [
+          {
+            "deviceToken": []
+          }
+        ],
+        "summary": "Re-read S.M.A.R.T. data now, bypassing the cache",
+        "tags": [
+          "storage"
+        ]
+      }
+    },
+    "/api/v1/docker/prune": {
+      "post": {
+        "description": "`dangling` (default) removes untagged layers only; `all` also removes tagged images no container uses.",
+        "operationId": "pruneImages",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PruneRequest"
+              }
+            }
+          },
+          "required": false
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PruneResponse"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Missing or invalid device token"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Unexpected server error"
+          }
+        },
+        "security": [
+          {
+            "deviceToken": []
+          }
+        ],
+        "summary": "Remove unused Docker images",
+        "tags": [
+          "containers"
+        ]
+      }
+    },
+    "/api/v1/health": {
+      "get": {
+        "operationId": "getHealth",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HealthResponse"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Unexpected server error"
+          }
+        },
+        "summary": "Liveness of the Core process",
+        "tags": [
+          "system"
+        ]
+      }
+    },
+    "/api/v1/history": {
+      "get": {
+        "operationId": "getHistory",
+        "parameters": [
+          {
+            "description": "Defaults to 24h; an unknown value falls back to 24h.",
+            "in": "query",
+            "name": "range",
+            "required": false,
+            "schema": {
+              "allOf": [
+                {
+                  "$ref": "#/components/schemas/HistoryRange"
+                },
+                {
+                  "description": "Defaults to 24h; an unknown value falls back to 24h."
+                }
+              ]
+            }
+          },
+          {
+            "description": "Comma-separated MetricKey list; unknown keys are ignored; empty means all.",
+            "in": "query",
+            "name": "metrics",
+            "required": false,
+            "schema": {
+              "description": "Comma-separated MetricKey list; unknown keys are ignored; empty means all.",
+              "example": "cpu,ram,temp",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HistoryMultiResponse"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Unexpected server error"
+          }
+        },
+        "summary": "Several metric series in one round trip",
+        "tags": [
+          "history"
+        ]
+      }
+    },
+    "/api/v1/history/{metric}": {
+      "get": {
+        "operationId": "getMetricHistory",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "metric",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/MetricKey"
+            }
+          },
+          {
+            "description": "Defaults to 24h; an unknown value falls back to 24h.",
+            "in": "query",
+            "name": "range",
+            "required": false,
+            "schema": {
+              "allOf": [
+                {
+                  "$ref": "#/components/schemas/HistoryRange"
+                },
+                {
+                  "description": "Defaults to 24h; an unknown value falls back to 24h."
+                }
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HistorySeriesResponse"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Unknown metric"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Unexpected server error"
+          }
+        },
+        "summary": "Long-term history of one metric",
+        "tags": [
+          "history"
+        ]
+      }
+    },
+    "/api/v1/live": {
+      "get": {
+        "description": "A `text/event-stream`. The first frame is sent immediately, then one per sample. Each `data:` line is one JSON-encoded `FullDashboardState`. Lines starting with `:` are keep-alive comments and carry no data.",
+        "operationId": "streamLive",
+        "responses": {
+          "200": {
+            "content": {
+              "text/event-stream": {
+                "schema": {
+                  "$ref": "#/components/schemas/FullDashboardState"
+                }
+              }
+            },
+            "description": "Event stream; each `data:` payload is a FullDashboardState"
+          }
+        },
+        "summary": "Server-sent event stream of dashboard snapshots",
+        "tags": [
+          "state"
+        ]
+      }
+    },
+    "/api/v1/logs": {
+      "delete": {
+        "operationId": "clearLogs",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OkResponse"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Missing or invalid device token"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Unexpected server error"
+          }
+        },
+        "security": [
+          {
+            "deviceToken": []
+          }
+        ],
+        "summary": "Clear Guardian's application log",
+        "tags": [
+          "logs"
+        ]
+      },
+      "get": {
+        "operationId": "getLogs",
+        "parameters": [
+          {
+            "description": "Minimum level",
+            "in": "query",
+            "name": "level",
+            "required": false,
+            "schema": {
+              "allOf": [
+                {
+                  "$ref": "#/components/schemas/LogLevel"
+                },
+                {
+                  "description": "Minimum level"
+                }
+              ]
+            }
+          },
+          {
+            "in": "query",
+            "name": "scope",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "Default 200",
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "description": "Default 200",
+              "type": [
+                "integer",
+                "null"
+              ]
+            }
+          },
+          {
+            "description": "Epoch ms",
+            "in": "query",
+            "name": "since",
+            "required": false,
+            "schema": {
+              "description": "Epoch ms",
+              "type": [
+                "number",
+                "null"
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LogsResponse"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Unexpected server error"
+          }
+        },
+        "summary": "Guardian's own application log",
+        "tags": [
+          "logs"
+        ]
+      }
+    },
+    "/api/v1/meta": {
+      "get": {
+        "operationId": "getMeta",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Meta"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Unexpected server error"
+          }
+        },
+        "summary": "Server version, API level and capabilities",
+        "tags": [
+          "system"
+        ]
+      }
+    },
+    "/api/v1/network/wan/refresh": {
+      "post": {
+        "operationId": "refreshWan",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WanRefreshResponse"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Missing or invalid device token"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Unexpected server error"
+          }
+        },
+        "security": [
+          {
+            "deviceToken": []
+          }
+        ],
+        "summary": "Re-resolve public IP, ISP and WAN latency",
+        "tags": [
+          "network"
+        ]
+      }
+    },
+    "/api/v1/power": {
+      "get": {
+        "operationId": "getPowerCapability",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PowerCapability"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Unexpected server error"
+          }
+        },
+        "summary": "Whether shutdown/reboot is available, and the confirmation phrase",
+        "tags": [
+          "power"
+        ]
+      }
+    },
+    "/api/v1/power/{action}": {
+      "post": {
+        "operationId": "executePowerAction",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "action",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/PowerAction"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PowerActionRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PowerActionResponse"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Unknown action or confirmation mismatch"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Missing or invalid device token"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Power controls are disabled"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Unexpected server error"
+          },
+          "501": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "No supported power mechanism"
+          }
+        },
+        "security": [
+          {
+            "deviceToken": []
+          }
+        ],
+        "summary": "Shut down or reboot the host",
+        "tags": [
+          "power"
+        ]
+      }
+    },
+    "/api/v1/probes/refresh": {
+      "post": {
+        "operationId": "refreshProbes",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/ServiceProbeResult"
+                  },
+                  "type": "array"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Missing or invalid device token"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Unexpected server error"
+          }
+        },
+        "security": [
+          {
+            "deviceToken": []
+          }
+        ],
+        "summary": "Re-run every service probe now",
+        "tags": [
+          "network"
+        ]
+      }
+    },
+    "/api/v1/processes": {
+      "get": {
+        "operationId": "getProcesses",
+        "parameters": [
+          {
+            "description": "Default cpu",
+            "in": "query",
+            "name": "sort",
+            "required": false,
+            "schema": {
+              "allOf": [
+                {
+                  "$ref": "#/components/schemas/ProcessSort"
+                },
+                {
+                  "description": "Default cpu"
+                }
+              ]
+            }
+          },
+          {
+            "description": "1..100, default 30",
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "description": "1..100, default 30",
+              "type": [
+                "integer",
+                "null"
+              ]
+            }
+          },
+          {
+            "in": "query",
+            "name": "search",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProcessesResponse"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Unexpected server error"
+          }
+        },
+        "summary": "Top host processes",
+        "tags": [
+          "host"
+        ]
+      }
+    },
+    "/api/v1/router": {
+      "get": {
+        "operationId": "getPrimaryRouter",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RouterTelemetry"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Unexpected server error"
+          }
+        },
+        "summary": "The gateway router (status offline when none)",
+        "tags": [
+          "routers"
+        ]
+      }
+    },
+    "/api/v1/routers": {
+      "get": {
+        "operationId": "getRouters",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RoutersResponse"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Unexpected server error"
+          }
+        },
+        "summary": "Router fleet telemetry and configs (passwords never included)",
+        "tags": [
+          "routers"
+        ]
+      },
+      "post": {
+        "operationId": "upsertRouter",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RouterUpsertRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RoutersResponse"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Invalid router configuration or non-LAN host"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Missing or invalid device token"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Unexpected server error"
+          }
+        },
+        "security": [
+          {
+            "deviceToken": []
+          }
+        ],
+        "summary": "Add or update a router",
+        "tags": [
+          "routers"
+        ]
+      }
+    },
+    "/api/v1/routers/probe": {
+      "post": {
+        "description": "Only private LAN IPv4 hosts are accepted. A failed connection is a 200 with `ok: false`.",
+        "operationId": "probeRouter",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RouterProbeRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RouterProbeResponse"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Missing or non-LAN host"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Missing or invalid device token"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Unexpected server error"
+          }
+        },
+        "security": [
+          {
+            "deviceToken": []
+          }
+        ],
+        "summary": "Test a router connection without saving it",
+        "tags": [
+          "routers"
+        ]
+      }
+    },
+    "/api/v1/routers/{id}": {
+      "delete": {
+        "operationId": "deleteRouter",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RoutersResponse"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Router id is required"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Missing or invalid device token"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Unexpected server error"
+          }
+        },
+        "security": [
+          {
+            "deviceToken": []
+          }
+        ],
+        "summary": "Remove a router",
+        "tags": [
+          "routers"
+        ]
+      }
+    },
+    "/api/v1/speedtest/history": {
+      "get": {
+        "operationId": "getSpeedtestHistory",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SpeedtestHistoryResponse"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Unexpected server error"
+          }
+        },
+        "summary": "Past speed test results and current progress",
+        "tags": [
+          "network"
+        ]
+      }
+    },
+    "/api/v1/speedtest/progress": {
+      "get": {
+        "operationId": "getSpeedtestProgress",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SpeedtestProgressResponse"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Unexpected server error"
+          }
+        },
+        "summary": "Live progress of a running speed test (null when idle)",
+        "tags": [
+          "network"
+        ]
+      }
+    },
+    "/api/v1/speedtest/run": {
+      "post": {
+        "operationId": "runSpeedtest",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SpeedtestRunResponse"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Missing or invalid device token"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Unexpected server error"
+          }
+        },
+        "security": [
+          {
+            "deviceToken": []
+          }
+        ],
+        "summary": "Run a speed test and wait for the result",
+        "tags": [
+          "network"
+        ]
+      }
+    },
+    "/api/v1/status": {
+      "get": {
+        "operationId": "getStatus",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FullDashboardState"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Unexpected server error"
+          }
+        },
+        "summary": "The latest full dashboard snapshot",
+        "tags": [
+          "state"
+        ]
+      }
+    }
+  },
+  "servers": [
+    {
+      "description": "The Guardian instance serving this document",
+      "url": "/"
+    }
+  ],
+  "tags": [
+    {
+      "name": "system"
+    },
+    {
+      "name": "state"
+    },
+    {
+      "name": "config"
+    },
+    {
+      "name": "containers"
+    },
+    {
+      "name": "host"
+    },
+    {
+      "name": "storage"
+    },
+    {
+      "name": "network"
+    },
+    {
+      "name": "history"
+    },
+    {
+      "name": "logs"
+    },
+    {
+      "name": "power"
+    },
+    {
+      "name": "routers"
+    }
+  ],
+  "webhooks": {}
+}

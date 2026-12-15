@@ -3,14 +3,14 @@ import { Search, AlertCircle } from 'lucide-react';
 import { Dialog } from '../ui/Dialog';
 import { Button } from '../ui/Button';
 import { Input, Field } from '../ui/Input';
-import { CustomAppBookmark } from '../../types/dashboard';
+import { CustomAppInput } from '../../types/dashboard';
 import { ICON_PRESETS, IconPreset } from '../../lib/iconPresets';
 import { cn } from '../../lib/utils';
 
 interface AddAppModalProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  onAddBookmark: (bookmark: Partial<CustomAppBookmark>) => Promise<boolean>;
+  onAddBookmark: (bookmark: CustomAppInput) => Promise<boolean>;
 }
 
 const CATEGORIES = [

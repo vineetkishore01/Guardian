@@ -3,14 +3,21 @@ import { Download, AlertCircle } from 'lucide-react';
 import { Dialog } from '../ui/Dialog';
 import { Button } from '../ui/Button';
 import { Input, Select, Field } from '../ui/Input';
-import { DashboardSettings } from '../../types/dashboard';
+import { DashboardSettings, SettingsPatch } from '../../types/dashboard';
+import {
+  SecretInput,
+  SecretState,
+  initialSecretState,
+  secretWriteValue,
+  secretWillBeSet,
+} from '../ui/SecretInput';
 import { cn } from '../../lib/utils';
 
 interface SettingsModalProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   settings?: DashboardSettings;
-  onSaveSettings: (settings: Partial<DashboardSettings>) => Promise<boolean>;
+  onSaveSettings: (settings: SettingsPatch) => Promise<boolean>;
 }
 
 const HOST_MODES: Array<{
@@ -36,10 +43,14 @@ export function SettingsModal({
   const [customHostUrl, setCustomHostUrl] = useState('');
   const [title, setTitle] = useState('');
   const [refreshInterval, setRefreshInterval] = useState(15);
-  const [tgToken, setTgToken] = useState('');
-  const [tgChatId, setTgChatId] = useState('');
-  const [waPhone, setWaPhone] = useState('');
-  const [waApiKey, setWaApiKey] = useState('');
+  // Alert credentials are write-only: the server reports only whether each
+  // channel is configured, never the stored values.
+  const [tgToken, setTgToken] = useState<SecretState>(initialSecretState(false));
+  const [tgChatId, setTgChatId] = useState<SecretState>(initialSecretState(false));
+  const [waPhone, setWaPhone] = useState<SecretState>(initialSecretState(false));
+  const [waApiKey, setWaApiKey] = useState<SecretState>(initialSecretState(false));
+  const tgSet = settings?.alertTelegramConfigured ?? false;
+  const waSet = settings?.alertWhatsappConfigured ?? false;
   const [alertMinSeverity, setAlertMinSeverity] = useState<'warn' | 'crit'>('warn');
   const [alertCooldownMinutes, setAlertCooldownMinutes] = useState(60);
   const [saving, setSaving] = useState(false);
@@ -55,10 +66,10 @@ export function SettingsModal({
     setCustomHostUrl(settings?.customHostUrl || '');
     setTitle(settings?.title || 'Guardian Dashboard');
     setRefreshInterval(settings?.refreshIntervalSec || 15);
-    setTgToken(settings?.alertTelegramBotToken || '');
-    setTgChatId(settings?.alertTelegramChatId || '');
-    setWaPhone(settings?.alertWhatsappPhone || '');
-    setWaApiKey(settings?.alertWhatsappApiKey || '');
+    setTgToken(initialSecretState(settings?.alertTelegramConfigured ?? false));
+    setTgChatId(initialSecretState(settings?.alertTelegramConfigured ?? false));
+    setWaPhone(initialSecretState(settings?.alertWhatsappConfigured ?? false));
+    setWaApiKey(initialSecretState(settings?.alertWhatsappConfigured ?? false));
     setAlertMinSeverity(settings?.alertMinSeverity || 'warn');
     setAlertCooldownMinutes(settings?.alertCooldownMinutes || 60);
     setError(null);
@@ -77,14 +88,14 @@ export function SettingsModal({
         title: title.trim() || 'Guardian Dashboard',
         refreshIntervalSec: Number(refreshInterval),
         /*
-         * Sent as empty strings rather than undefined, so clearing a field
-         * actually disables that channel instead of silently keeping the
-         * previous credentials.
+         * Write-only fields are sent only when changed: a new value replaces,
+         * null (the Clear button) removes, and an untouched field is omitted
+         * so the server keeps what it has.
          */
-        alertTelegramBotToken: tgToken.trim(),
-        alertTelegramChatId: tgChatId.trim(),
-        alertWhatsappPhone: waPhone.trim(),
-        alertWhatsappApiKey: waApiKey.trim(),
+        alertTelegramBotToken: secretWriteValue(tgToken),
+        alertTelegramChatId: secretWriteValue(tgChatId),
+        alertWhatsappPhone: secretWriteValue(waPhone),
+        alertWhatsappApiKey: secretWriteValue(waApiKey),
         alertMinSeverity,
         alertCooldownMinutes: Number(alertCooldownMinutes),
       });
@@ -256,13 +267,12 @@ export function SettingsModal({
               htmlFor="tg-token"
               hint="Create a bot by messaging @BotFather on Telegram; it replies with a token like 123456789:AA…"
             >
-              <Input
+              <SecretInput
                 id="tg-token"
-                type="password"
-                autoComplete="off"
+                isSet={tgSet}
+                state={tgToken}
+                onStateChange={setTgToken}
                 placeholder="123456789:AAExampleTokenFromBotFather"
-                value={tgToken}
-                onChange={(e) => setTgToken(e.target.value)}
                 className="font-mono"
               />
             </Field>
@@ -271,11 +281,13 @@ export function SettingsModal({
               htmlFor="tg-chat"
               hint="Your own numeric ID (message @userinfobot to get it), or a group ID, which starts with a minus sign. Send your bot a message first — it cannot open a conversation with you."
             >
-              <Input
+              <SecretInput
                 id="tg-chat"
+                type="text"
+                isSet={tgSet}
+                state={tgChatId}
+                onStateChange={setTgChatId}
                 placeholder="123456789"
-                value={tgChatId}
-                onChange={(e) => setTgChatId(e.target.value)}
                 className="font-mono"
               />
             </Field>
@@ -290,12 +302,13 @@ export function SettingsModal({
               htmlFor="wa-phone"
               hint="Include the country code. Spaces and dashes are fine."
             >
-              <Input
+              <SecretInput
                 id="wa-phone"
                 type="tel"
+                isSet={waSet}
+                state={waPhone}
+                onStateChange={setWaPhone}
                 placeholder="+44 7700 900123"
-                value={waPhone}
-                onChange={(e) => setWaPhone(e.target.value)}
                 className="font-mono"
               />
             </Field>
@@ -304,13 +317,12 @@ export function SettingsModal({
               htmlFor="wa-key"
               hint="Message “I allow callmebot to send me messages” on WhatsApp to +34 644 95 42 75 and it replies with your key."
             >
-              <Input
+              <SecretInput
                 id="wa-key"
-                type="password"
-                autoComplete="off"
+                isSet={waSet}
+                state={waApiKey}
+                onStateChange={setWaApiKey}
                 placeholder="123456"
-                value={waApiKey}
-                onChange={(e) => setWaApiKey(e.target.value)}
                 className="font-mono"
               />
             </Field>
@@ -333,7 +345,7 @@ export function SettingsModal({
           </div>
 
           {/* Tuning only matters once something can actually be notified. */}
-          {(tgToken.trim() !== '' || waApiKey.trim() !== '') && (
+          {(secretWillBeSet(tgToken, tgSet) || secretWillBeSet(waApiKey, waSet)) && (
             <div className="mt-3 space-y-3 border-t border-border pt-3">
               <Field
                 label="Alert on"
@@ -375,7 +387,7 @@ export function SettingsModal({
         <div className="flex items-center justify-between gap-3 rounded-lg border border-border bg-muted/40 p-3">
           <div className="min-w-0">
             <p className="text-xs font-medium text-foreground">Backup configuration</p>
-            <p className="text-2xs text-muted-foreground">Icons, categories and bookmarks as JSON.</p>
+            <p className="text-2xs text-muted-foreground">Icons, categories and bookmarks as JSON. Credentials are not included.</p>
           </div>
           <Button variant="outline" size="xs" onClick={handleExportConfig}>
             <Download className="h-3 w-3" aria-hidden="true" />

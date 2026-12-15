@@ -260,9 +260,12 @@ class RouterFleetManager {
     return await client.probe();
   }
 
-  public addOrUpdateRouter(config: RouterConfig, password?: string): void {
+  /** `password`: a string replaces, undefined keeps, null clears the stored one. */
+  public addOrUpdateRouter(config: RouterConfig, password?: string | null): void {
     if (password) {
       setRouterPassword(config.id, password);
+    } else if (password === null) {
+      deleteRouterPassword(config.id);
     }
 
     addOrUpdateRouterConfig(config);
@@ -273,6 +276,8 @@ class RouterFleetManager {
       existing.client.updateConfig(config);
       if (password) {
         existing.client.updateCredentials(password);
+      } else if (password === null) {
+        existing.client.updateCredentials('');
       }
     } else {
       this.registerNode(config);

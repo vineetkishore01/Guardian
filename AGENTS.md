@@ -12,9 +12,9 @@ This document provides a comprehensive operational memory, architectural record,
 - **Backend (`server/`)**: Node.js (v20+ / v22), TypeScript (`NodeNext`), Express, CORS.
   - Custom zero-overhead collectors for system telemetry (CPU, Memory, Disk, Network, Processes).
   - Docker daemon integration via standard `/var/run/docker.sock` Unix socket using direct Docker REST API calls (no heavy CLI wrappers).
-  - Config persistence in JSON (`data/apps.json`, `data/settings.json`).
+  - Config persistence in JSON under `DATA_DIR` (default `/data`, falling back to `./data`): `guardian.json` (settings, container overrides, bookmarks, router configs) and `secrets.json` (router passwords).
 - **Frontend (`client/`)**: React 18, TypeScript, Vite, Tailwind CSS, Lucide icons, glassmorphic dark UI design system.
-- **Packaging (`Dockerfile`, `docker-compose.yml`)**: Multi-stage Alpine container (`node:22-alpine`) supporting multi-architecture targets (`linux/amd64`, `linux/arm64/v8`). Published to GitHub Container Registry (GHCR):
+- **Packaging (`Dockerfile`, `docker-compose.yml`)**: Multi-stage Alpine container (`node:20-alpine`) supporting multi-architecture targets (`linux/amd64`, `linux/arm64/v8`). Published to GitHub Container Registry (GHCR):
   ```
   ghcr.io/vineetkishore01/guardian:latest
   ```
@@ -152,6 +152,10 @@ Always ensure both workspaces compile with zero errors:
 
 # Verify frontend TypeScript compilation
 ./client/node_modules/.bin/tsc --project client/tsconfig.json --noEmit
+
+# Server unit tests (node:test via tsx). Optionally set
+# GUARDIAN_STATUS_FIXTURE=/path/to/status.json to also check a captured payload.
+cd server && npm test
 ```
 
 ### Running Locally
@@ -228,3 +232,32 @@ volumes:
    - For `network_mode: container:<parent>`: Guest exposed ports are matched against parent published ports.
    - `buildProbeTargets` filters out non-HTTP ports (e.g. DNS 53, RTSP 8554, MQTT 1883, HAP 51826) and prioritizes explicit `customUrl` to avoid false down alerts.
    - `resolveContainerUrl` in the frontend client uses intelligent fallback to well-known service ports so all containers get functional launch URLs.
+6. **Never Send a Credential to a Client**:
+   Internal state keeps real secrets (the prober, service health scanner, widget integrations and alert delivery need them). Every response goes through `server/src/redact.ts` at the serialisation boundary: `/api/status`, each `/api/live` frame, `/api/config`, the config-returning POST/DELETE routes and `/api/routers*`. Any new route that returns state or config must do the same.
+   - Keys in `integrationConfig` matching `/(api[-_]?key|token|password|secret)/i` are removed; the item gets `integrationSecretsSet: string[]` naming the ones that hold a value.
+   - Settings omit `alertTelegramBotToken`, `alertTelegramChatId`, `alertWhatsappPhone` and `alertWhatsappApiKey`, and add `alertTelegramConfigured` / `alertWhatsappConfigured`.
+   - Router configs expose `hasPassword`; the password stays in `secrets.json`.
+   - Write semantics on every endpoint that accepts a secret: absent or `""` keeps the stored value, `null` clears it (`mergeIntegrationConfig` / `mergeSettings` in `store.ts`).
+7. **CORS, Origin Checks & Compression** (`server/src/origin.ts`):
+   Browsers may call the API only from the same origin (Origin host equals `Host` or `X-Forwarded-Host`), from origins listed in the comma-separated `GUARDIAN_ALLOWED_ORIGINS` env var, or, when `NODE_ENV !== 'production'`, from the Vite dev server (`http://localhost:5173`). Foreign origins get no CORS headers, and their non-GET requests are refused with 403. Requests with no `Origin` header (curl, native apps) are unaffected. Responses are gzip-compressed; SSE writes call `res.flush()` so every frame still goes out immediately.
+
+---
+
+## 8. API Contract Package (`packages/contract`, `@guardian/contract`)
+
+The single source of truth for the API v1 wire format (Guardian 2.0, Phase 1b). It is the only npm workspace (`"workspaces": ["packages/*"]` in the root `package.json`); `server/` and `client/` are not workspaces yet (Phase 4).
+
+- **zod schemas** in `src/*.ts`, split by domain (host, containers, storage, network, routers, history, logs, processes, power, settings, problems, glance, errors, meta, state). `z.infer<typeof X>` is the TS type. Each schema has a `.openapi('Name')` so it becomes a named component. Router payloads stay snake_case.
+- **`src/openapi.ts`** registers every route under `/api/v1` (Core aliases `/api/*` to it). GETs are open; every POST/DELETE carries the `deviceToken` bearer scheme. `/api/v1/live` is documented as `text/event-stream` whose `data:` frames are `FullDashboardState`. Non-2xx responses use `ApiError { error: { code, message, detail? } }`.
+- **Secrets are write-only.** Response `integrationConfig` must not contain keys matching `/(api[-_]?key|token|password|secret)/i` (enforced by a refinement); `integrationSecretsSet` lists the ones that are set. Public `DashboardSettings` omits the alert credentials and exposes `alertTelegramConfigured` / `alertWhatsappConfigured`. In request bodies, absent or `""` keeps a secret and `null` clears it.
+- **`openapi.json`** (OpenAPI 3.1, keys sorted) is generated and checked in; the Swift client is generated from it with `swift-openapi-generator`.
+- **`src/parity.ts`** asserts at compile time that the schemas and `server/src/types.ts` are mutually assignable. If you change `types.ts`, update the schema too, or `tsc` fails.
+
+```bash
+npm install                                   # at the repo root
+npm run generate -w @guardian/contract        # rewrite packages/contract/openapi.json after any schema change
+npm test -w @guardian/contract                # strict fixture parsing + openapi.json freshness
+npx tsc -p packages/contract --noEmit         # includes the parity check
+```
+
+Test fixtures (`test/fixtures/`) are real payloads scrubbed of secrets, IPs, MACs and SSIDs. Never commit an unscrubbed capture.

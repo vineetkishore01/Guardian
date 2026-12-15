@@ -2,8 +2,9 @@ import { useState, useEffect, useCallback, useRef } from 'react';
 import {
   FullDashboardState,
   ContainerItem,
-  CustomAppBookmark,
-  DashboardSettings,
+  ContainerOverridePatch,
+  CustomAppInput,
+  SettingsPatch,
   ServiceProbeResult,
   SpeedtestResult,
   WanTelemetry,
@@ -150,7 +151,7 @@ export function useLiveTelemetry() {
   );
 
   const updateContainer = useCallback(
-    (name: string, updates: Partial<ContainerItem>) =>
+    (name: string, updates: ContainerOverridePatch) =>
       mutate(
         () => postJson(`/api/containers/${encodeURIComponent(name)}/custom`, updates),
         'Failed to update container'
@@ -177,7 +178,7 @@ export function useLiveTelemetry() {
   );
 
   const addCustomApp = useCallback(
-    (app: Partial<CustomAppBookmark>) =>
+    (app: CustomAppInput) =>
       mutate(() => postJson('/api/custom-apps', app), 'Failed to save bookmark'),
     [mutate]
   );
@@ -192,7 +193,7 @@ export function useLiveTelemetry() {
   );
 
   const updateSettings = useCallback(
-    (settings: Partial<DashboardSettings>) =>
+    (settings: SettingsPatch) =>
       mutate(() => postJson('/api/config/settings', settings), 'Failed to update settings'),
     [mutate]
   );
