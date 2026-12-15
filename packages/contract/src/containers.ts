@@ -66,11 +66,28 @@ export const HealthProbe = z
   .object({ start: z.number(), exitCode: z.number(), output: z.string() })
   .openapi('HealthProbe');
 
+/** The newest healthcheck probe, trimmed to 120 characters. Lists carry this instead of `healthLog`. */
+export const HealthCheckSummary = z
+  .object({ start: z.number(), exitCode: z.number(), output: z.string() })
+  .openapi('HealthCheckSummary');
+
 /** One derived reason a container needs attention. Computed in Core. */
 export const ContainerIssue = z
   .object({ severity: Severity, label: z.string(), detail: z.string() })
   .openapi('ContainerIssue');
 export type ContainerIssue = z.infer<typeof ContainerIssue>;
+
+/** Whether and why a container's alerts are silenced. Derived in Core. */
+export const ContainerAlertState = z
+  .object({
+    muted: z.boolean(),
+    /** `label`: `guardian.alerts=off`; `override`: turned off in Guardian; `snooze`: until `until`; `ephemeral`: matches an ephemeral project pattern. */
+    reason: z.enum(['label', 'override', 'snooze', 'ephemeral']).optional(),
+    /** Epoch ms when a snooze ends. */
+    until: z.number().optional(),
+  })
+  .openapi('ContainerAlertState');
+export type ContainerAlertState = z.infer<typeof ContainerAlertState>;
 
 export const ContainerState = z
   .enum(['running', 'exited', 'restarting', 'paused', 'dead', 'created'])
@@ -109,11 +126,17 @@ export const ContainerItem = z
     oomKilled: z.boolean().optional(),
     startedAt: z.number().optional(),
     finishedAt: z.number().optional(),
-    /** Recent healthcheck probes, newest last. */
+    /** Recent healthcheck probes, newest last. Only in `GET /containers/{id}`; lists carry `lastHealthCheck`. */
     healthLog: z.array(HealthProbe).optional(),
+    /** The newest probe, trimmed. Carried by list payloads in place of `healthLog`. */
+    lastHealthCheck: HealthCheckSummary.optional(),
     /** e.g. "bridge", "host", or "container:<parent>" for a shared namespace. */
     networkMode: z.string().optional(),
     networkParent: z.string().optional(),
+    /** The container carries the `guardian.alerts=off` label. */
+    alertsLabelOff: z.boolean().optional(),
+    /** Derived in Core: whether and why this container's alerts are silenced. */
+    alerts: ContainerAlertState.optional(),
     displayName: z.string().optional(),
     iconUrl: z.string().optional(),
     customUrl: z.string().optional(),
@@ -166,6 +189,10 @@ export const ContainerOverride = z
     integration: z.string().optional(),
     integrationConfig: IntegrationConfig.optional(),
     integrationSecretsSet,
+    /** Never alert on this container. */
+    alertsOff: z.boolean().optional(),
+    /** Epoch ms; alerts are snoozed until then. */
+    mutedUntil: z.number().optional(),
   })
   .openapi('ContainerOverride');
 
@@ -181,6 +208,10 @@ export const ContainerOverrideUpdate = z
     order: z.number().optional(),
     integration: z.string().nullable().optional(),
     integrationConfig: IntegrationConfigUpdate.optional(),
+    /** Never alert on this container. */
+    alertsOff: z.boolean().optional(),
+    /** Snooze alerts until this epoch ms (capped at 30 days ahead); `null` or `0` ends a snooze. */
+    mutedUntil: z.number().nullable().optional(),
   })
   .openapi('ContainerOverrideUpdate');
 

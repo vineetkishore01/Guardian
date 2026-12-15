@@ -7,5 +7,18 @@
 		<key>NSAllowsLocalNetworking</key>
 		<true/>
 	</dict>
+	<key>CFBundleURLTypes</key>
+	<array>
+		<dict>
+			<key>CFBundleURLName</key>
+			<string>app.guardian.pair</string>
+			<key>CFBundleURLSchemes</key>
+			<array>
+				<string>guardian</string>
+			</array>
+		</dict>
+	</array>
+	<key>GuardianAppGroup</key>
+	<string>group.$(GUARDIAN_BUNDLE_PREFIX).Guardian</string>
 </dict>
 </plist>

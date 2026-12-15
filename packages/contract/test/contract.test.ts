@@ -97,6 +97,10 @@ test('openapi.json is up to date (run `npm run generate -w @guardian/contract`)'
   assert.equal(onDisk, serializeOpenApiDocument());
 });
 
+/** The only exceptions to "GETs open, writes secured". Adding one is a security decision. */
+const SECURED_READS = new Set(['/api/v1/devices']);
+const OPEN_WRITES = new Set(['post /api/v1/pair', 'post /api/v1/pair/new-code']);
+
 test('openapi.json: every route under /api/v1, mutations secured, GETs open', () => {
   const doc = JSON.parse(serializeOpenApiDocument()) as {
     openapi: string;
@@ -109,8 +113,10 @@ test('openapi.json: every route under /api/v1, mutations secured, GETs open', ()
     for (const [method, op] of Object.entries(ops)) {
       assert.ok(op.operationId && !ids.has(op.operationId), `operationId for ${method} ${path}`);
       ids.add(op.operationId);
-      if (method === 'get') assert.equal(op.security, undefined, `${path} GET must be open`);
-      else assert.deepEqual(op.security, [{ deviceToken: [] }], `${method} ${path} must be secured`);
+      const secured =
+        method === 'get' ? SECURED_READS.has(path) : !OPEN_WRITES.has(`${method} ${path}`);
+      if (secured) assert.deepEqual(op.security, [{ deviceToken: [] }], `${method} ${path} must be secured`);
+      else assert.equal(op.security, undefined, `${method} ${path} must be open`);
     }
   }
   for (const required of [
@@ -120,6 +126,7 @@ test('openapi.json: every route under /api/v1, mutations secured, GETs open', ()
     '/api/v1/history/{metric}', '/api/v1/history', '/api/v1/logs', '/api/v1/processes',
     '/api/v1/disks/smart/refresh', '/api/v1/speedtest/progress', '/api/v1/network/wan/refresh',
     '/api/v1/power/{action}', '/api/v1/routers/probe', '/api/v1/routers/{id}', '/api/v1/router',
+    '/api/v1/session', '/api/v1/pair', '/api/v1/pairing-code', '/api/v1/devices', '/api/v1/devices/{id}',
   ]) {
     assert.ok(doc.paths[required], `missing ${required}`);
   }

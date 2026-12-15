@@ -15,10 +15,12 @@ import type { ZodType } from 'zod';
 import { z } from './zod.js';
 import { ApiError, OkResponse } from './errors.js';
 import { FullDashboardState } from './state.js';
-import { Meta, HealthResponse } from './meta.js';
+import { LiveSummary, LiveProblems, LiveContainers, LiveHost, LiveStorage, LiveNetwork, LiveRouters, RecentHistoryResponse } from './live.js';
+import { Meta, HealthResponse, Session, PairRequest, PairResponse, PairingCode, DevicesResponse } from './meta.js';
 import {
   ContainerOverrideUpdate,
   CustomAppUpsertRequest,
+  ContainerItem,
   ContainerLogsResponse,
   ContainerActionResponse,
   ContainerUpdateResponse,
@@ -50,7 +52,7 @@ export const API_PREFIX = '/api/v1';
 /** Bumped on any contract change a deployed client cannot tolerate. Served by `GET /meta`. */
 export const API_LEVEL = 1;
 /** Contract version; independent of the Guardian release. */
-export const CONTRACT_VERSION = '1.0.0';
+export const CONTRACT_VERSION = '1.1.0';
 
 export const registry = new OpenAPIRegistry();
 
@@ -83,12 +85,16 @@ interface RouteSpec {
   responseDescription?: string;
   /** Extra non-2xx statuses beyond 500 (and 401 for secured routes). */
   errors?: Record<number, string>;
+  /** A write that needs no device token (pairing itself). */
+  open?: boolean;
+  /** A read that needs a device token. */
+  secured?: boolean;
 }
 
 const STATE_CHANGING: ReadonlySet<Method> = new Set(['post', 'delete']);
 
 function route(spec: RouteSpec): void {
-  const secured = STATE_CHANGING.has(spec.method);
+  const secured = spec.secured ?? (STATE_CHANGING.has(spec.method) && !spec.open);
   const responses: RouteConfig['responses'] = {
     200: {
       description: spec.responseDescription ?? 'OK',
@@ -168,15 +174,143 @@ registry.registerPath({
   path: `${API_PREFIX}/live`,
   operationId: 'streamLive',
   tags: ['state'],
-  summary: 'Server-sent event stream of dashboard snapshots',
-  description:
-    'A `text/event-stream`. The first frame is sent immediately, then one per sample. Each `data:` line is one JSON-encoded `FullDashboardState`. Lines starting with `:` are keep-alive comments and carry no data.',
+  summary: 'Server-sent event stream: topic events, or whole-state frames',
+  description: [
+    'A `text/event-stream`. Lines starting with `:` are keep-alive comments.',
+    '',
+    'With `topics`, each event is named after its topic, carries `id: <seq>`, and its `data:` is that topic\'s payload:',
+    '`summary` → LiveSummary (every tick), `problems` → LiveProblems (on connect, then on change), `containers` → LiveContainers (a snapshot on connect, then diffs whose `baseSeq` chains them),',
+    '`host` → LiveHost (every tick), `storage` → LiveStorage (on connect, then on change), `network` → LiveNetwork (every tick),',
+    '`routers` → LiveRouters (on connect, then on change). Every connect starts with a snapshot of each subscribed topic;',
+    'a client that sees a containers diff with an unexpected `baseSeq` reconnects.',
+    '',
+    'Without `topics` (deprecated; kept for one minor version), each unnamed `data:` frame is a whole FullDashboardState.',
+  ].join('\n'),
+  request: {
+    query: z.object({
+      topics: z.string().optional().openapi({
+        description: 'Comma-separated LiveTopic list; unknown names are ignored.',
+        example: 'summary,containers',
+        param: { name: 'topics', in: 'query' },
+      }),
+    }),
+  },
   responses: {
     200: {
-      description: 'Event stream; each `data:` payload is a FullDashboardState',
-      content: { 'text/event-stream': { schema: FullDashboardState } },
+      description: 'Event stream. Each topic event\'s data is the matching Live* schema; legacy frames are FullDashboardState.',
+      content: {
+        'text/event-stream': {
+          schema: z.union([LiveSummary, LiveProblems, LiveContainers, LiveHost, LiveStorage, LiveNetwork, LiveRouters, FullDashboardState]),
+        },
+      },
     },
   },
+});
+
+route({
+  method: 'get',
+  path: '/summary',
+  operationId: 'getSummary',
+  tag: 'state',
+  summary: 'The `summary` topic as one request, for widgets and Shortcuts',
+  description: 'Sends an `ETag`; a matching `If-None-Match` gets an empty 304.',
+  response: LiveSummary,
+});
+
+route({
+  method: 'get',
+  path: '/history/recent',
+  operationId: 'getRecentHistory',
+  tag: 'history',
+  summary: 'The short-term series behind the sparklines',
+  description: 'Fetch once, then append `summary.point` from each live tick.',
+  response: RecentHistoryResponse,
+});
+
+route({
+  method: 'get',
+  path: '/containers/{id}',
+  operationId: 'getContainer',
+  tag: 'containers',
+  summary: 'One container, with its full healthcheck log',
+  params: containerIdParam,
+  response: ContainerItem,
+  errors: { 404: 'No such container' },
+});
+
+/* ------------------------------ Pairing ----------------------------- */
+
+route({
+  method: 'get',
+  path: '/session',
+  operationId: 'getSession',
+  tag: 'pairing',
+  summary: 'Whether controls need pairing, and whether this caller is paired',
+  response: Session,
+});
+
+route({
+  method: 'post',
+  path: '/pair',
+  operationId: 'pair',
+  tag: 'pairing',
+  summary: 'Exchange a one-time pairing code for a device token',
+  description:
+    'Codes are six digits, valid 10 minutes and single-use. Limited to 5 attempts per minute per IP; a code is invalidated after 10 failures. With `client: "web"` the token is set as an httpOnly cookie and omitted from the body.',
+  open: true,
+  body: PairRequest,
+  response: PairResponse,
+  errors: {
+    400: 'Malformed code',
+    401: 'Wrong or expired code',
+    409: 'Control auth is off; nothing to pair',
+    429: 'Too many attempts',
+  },
+});
+
+route({
+  method: 'post',
+  path: '/pair/new-code',
+  operationId: 'requestPairingCode',
+  tag: 'pairing',
+  summary: 'Print a fresh pairing code to the Guardian log',
+  description: 'The code is never returned; read it with `docker logs guardian`. Rate-limited like `/pair`.',
+  open: true,
+  response: OkResponse,
+  errors: { 429: 'Too many attempts' },
+});
+
+route({
+  method: 'post',
+  path: '/pairing-code',
+  operationId: 'createPairingCode',
+  tag: 'pairing',
+  summary: 'Mint a one-time code to pair another device',
+  description: 'Shown as a QR code: `guardian://pair?url=<server url>&code=<code>`.',
+  response: PairingCode,
+  errors: { 409: 'Control auth is off; nothing to pair' },
+});
+
+route({
+  method: 'get',
+  path: '/devices',
+  operationId: 'listDevices',
+  tag: 'pairing',
+  summary: 'Paired devices',
+  secured: true,
+  response: DevicesResponse,
+  errors: { 401: 'Missing or invalid device token' },
+});
+
+route({
+  method: 'delete',
+  path: '/devices/{id}',
+  operationId: 'revokeDevice',
+  tag: 'pairing',
+  summary: 'Revoke a paired device (`current` revokes the caller)',
+  params: idParam,
+  response: OkResponse,
+  errors: { 404: 'No such device' },
 });
 
 /* ------------------------------ Config ------------------------------ */
@@ -550,10 +684,13 @@ export function buildOpenApiDocument(): Record<string, unknown> {
       description:
         'Guardian Core API v1. Reads are open; state-changing operations require a paired device token. `/api/*` is an alias of `/api/v1/*` for one minor version.',
       license: { name: 'MIT', identifier: 'MIT' },
+      // Read by scripts/check-breaking.ts and mirrored by GET /meta.
+      'x-api-level': API_LEVEL,
     },
     servers: [{ url: '/', description: 'The Guardian instance serving this document' }],
     tags: [
       { name: 'system' },
+      { name: 'pairing' },
       { name: 'state' },
       { name: 'config' },
       { name: 'containers' },

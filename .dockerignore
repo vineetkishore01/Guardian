@@ -1,8 +1,11 @@
 node_modules
-client/node_modules
-server/node_modules
-client/dist
-server/dist
+**/node_modules
+**/dist
+apps/core/data
+apps/ios
+iOSApp
+router-telemetry
+docs
 .git
 .gitignore
 data/*.json

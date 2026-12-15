@@ -18,6 +18,8 @@ Guardian reads your machine directly: `/proc` and `/sys` for host metrics, the D
 - [What it does](#what-it-does)
 - [How it works](#how-it-works)
 - [Quick start](#quick-start)
+- [Controls and pairing](#controls-and-pairing)
+- [iPhone app](#iphone-app)
 - [Environment variables](#environment-variables)
 - [Enabling shutdown and reboot](#enabling-shutdown-and-reboot)
 - [Runtime settings](#runtime-settings)
@@ -100,12 +102,12 @@ Auto-discovers containers and turns them into clickable tiles. Custom icons (60+
 ## How it works
 
 ```
-┌──────────── browser ────────────┐
-│  React SPA · SSE · hash routes  │
-└───────────────┬─────────────────┘
-                │  /api/live (SSE, heartbeated)
-┌───────────────▼─────────────────┐
-│         Express server          │
+┌──── browser ────┐  ┌──── iPhone ─────┐  ┌──── widget ─────┐
+│ React SPA       │  │ SwiftUI app     │  │ WidgetKit       │
+└────────┬────────┘  └────────┬────────┘  └────────┬────────┘
+         │  /api/v1/live?topics=… (SSE)  │  /api/v1/summary
+┌────────▼───────────────────────▼───────────────────▼────────┐
+│                     Guardian Core (Express)                  │
 │                                 │
 │  one sampling loop  ──────────► snapshot ──► every reader
 │      │                                                   │
@@ -115,6 +117,10 @@ Auto-discovers containers and turns them into clickable tiles. Custom icons (60+
 │      └─ tiered history     (30 days, on disk)            │
 └─────────────────────────────────┘
 ```
+
+**Core decides, clients render.** The verdict, problems, per-container issues and summaries are derived once in Core and shipped as data, so the web UI, the iPhone app and the widget always agree. The API contract lives in `packages/contract` (zod → OpenAPI); the web client's types and the iOS app's Swift models are generated from it.
+
+**Topics, not firehoses.** A client subscribes to what it shows: `summary` (verdict, top problems, KPIs; about 1 KB gzipped per tick) every sample, `containers` as a snapshot then diffs, and `storage`/`routers`/`problems` only when they change.
 
 **One sampler, many readers.** The CPU and network collectors diff kernel counters, so calling them twice in quick succession makes the second read report near-zero. A single loop samples on a fixed cadence and publishes an immutable snapshot; `/api/status` and every SSE client serve that snapshot rather than re-sampling.
 
@@ -187,6 +193,37 @@ docker compose up -d --build
 
 ---
 
+## Controls and pairing
+
+Viewing is open to anyone who can reach Guardian, and telemetry never contains a credential. **Controls** (restart, update, prune, settings, power) need a **paired device**. There are no accounts or passwords.
+
+1. Start Guardian and read the one-time code from its log:
+   ```bash
+   docker logs guardian | grep "pairing code"
+   #   Guardian pairing code: 042917  (valid 10 min; no devices paired yet)
+   ```
+2. In the web UI, the first control you use opens **Unlock controls**: enter the code. The browser gets an httpOnly device cookie.
+3. To pair a phone, open **Settings → Devices → Pair iPhone** in a paired browser and scan the QR code.
+
+Codes are single-use, expire after 10 minutes, allow 5 attempts per minute and are burned after 10 failures; "I need a new code" prints another to the log. Devices are listed and revoked under **Settings → Devices**. Every control action is written to the log with the device and IP. Set `GUARDIAN_CONTROL_AUTH=off` to restore fully open controls (the UI then shows a permanent warning).
+
+**Alerts.** Per container you can turn Telegram/WhatsApp alerts off, mute them for 24 hours, or add the label `guardian.alerts=off`. Compose projects matching **Settings → Ephemeral Compose projects** (e.g. `cms-pr*`) are shown but never alert. Muted problems stay visible on the dashboard.
+
+---
+
+## iPhone app
+
+`apps/ios` is a native SwiftUI client (iOS 18+). It covers Glance (verdict, KPIs, problems), Containers (actions, logs, alerts), Storage (volumes, SMART, prune), Network (WAN, speed test, probes, routers), metric history charts, processes, settings and power, plus small and medium Home Screen widgets. It is LAN-only for now: away from home it shows the last data it received and says so. Build it from Xcode; destructive actions ask for Face ID.
+
+Signing: bundle identifiers derive from the `GUARDIAN_BUNDLE_PREFIX` build setting (default `app.guardian`, which is already registered to another team). Use your own, e.g.
+```bash
+xcodebuild -project apps/ios/Guardian/Guardian.xcodeproj -scheme Guardian -destination 'id=<iPhone UDID>' \
+  -allowProvisioningUpdates DEVELOPMENT_TEAM=<team id> GUARDIAN_BUNDLE_PREFIX=io.github.<you> build
+```
+A free Apple ID (Personal Team) cannot use App Groups. Add `CODE_SIGN_ENTITLEMENTS=` to build without one: the app works fully, but the Home Screen widget cannot see the app's server and shows "Open Guardian to add your server". Widgets need a paid developer account.
+
+---
+
 ## Environment variables
 
 Everything is optional — Guardian starts with no configuration and discovers what it can.
@@ -216,6 +253,15 @@ Inside a container the host's filesystems are bind-mounted elsewhere, so each co
 | Variable | Default | Description |
 | --- | --- | --- |
 | `DOCKER_SOCKET` | `/var/run/docker.sock` | Path to the Docker daemon socket. Read-only access is enough for everything except pruning. Without it, Guardian shows a labelled sample container list. |
+| `DOCKER_HOST` | *(unset)* | `tcp://host:port` to reach Docker over TCP instead, e.g. through a read-only docker-socket-proxy for a telemetry-only install (see `docker-compose.yml.example`). |
+
+### Security and clients
+
+| Variable | Default | Description |
+| --- | --- | --- |
+| `GUARDIAN_CONTROL_AUTH` | *(on)* | `off` lets anyone who can reach Guardian use controls without pairing. |
+| `GUARDIAN_WEB` | *(on)* | `false` serves only the API: a headless Core for the iPhone app, widgets and scripts. |
+| `GUARDIAN_ALLOWED_ORIGINS` | *(empty)* | Comma-separated extra browser origins allowed to call the API (same-origin always is). |
 
 ### Storage and persistence
 
@@ -300,41 +346,44 @@ Editable in the UI, stored in `guardian.json`, no restart required:
 
 ## API reference
 
+The full, typed reference is [`packages/contract/openapi.json`](packages/contract/openapi.json) (OpenAPI 3.1, also attached to every release). Everything lives under `/api/v1`; `/api` is an alias for one minor version. Reads are open; writes need a device token (`Authorization: Bearer …` or the web cookie). Errors are always `{ "error": { "code", "message", "detail"? } }`.
+
 | Method | Route | Purpose |
 | --- | --- | --- |
-| `GET` | `/api/health` | Liveness, SSE client count, open stats streams, last sample time |
-| `GET` | `/api/status` | Current telemetry snapshot |
-| `GET` | `/api/live` | SSE stream of snapshots, with heartbeats |
-| `GET` | `/api/history/:metric` | One metric's history — `?range=1h\|6h\|24h\|7d\|30d` |
-| `GET` | `/api/history` | Several at once — `?metrics=cpu,ram&range=24h` |
-| `GET` | `/api/logs` | Application log — `?level=&scope=&limit=` |
-| `DELETE` | `/api/logs` | Clear the log buffer |
-| `GET` | `/api/containers/:id/logs` | Container logs — `?tail=200` |
-| `GET` | `/api/config` | Full persisted config, for backup |
-| `POST` | `/api/config/settings` | Update settings |
-| `POST` | `/api/containers/:name/custom` | Per-container icon, URL, category, pin, hide |
-| `POST` | `/api/custom-apps` | Create or update a bookmark |
-| `DELETE` | `/api/custom-apps/:id` | Delete a bookmark |
-| `POST` | `/api/docker/prune` | Prune dangling images |
-| `POST` | `/api/probes/refresh` | Force a health-probe cycle |
-| `GET` | `/api/power` | Whether power control is available, and why not if it isn't |
-| `POST` | `/api/power/:action` | `shutdown` or `reboot`, body `{ "confirmation": "<hostname>" }` |
+| `GET` | `/api/v1/meta` | Version, API level, instance id, hostname, capabilities |
+| `GET` | `/api/v1/summary` | Verdict, top problems and KPIs (ETag); what the widget reads |
+| `GET` | `/api/v1/live?topics=…` | SSE topics: `summary`, `problems`, `containers`, `host`, `storage`, `network`, `routers` |
+| `GET` | `/api/v1/status` | The whole snapshot |
+| `GET` | `/api/v1/history/:metric` | One metric's history (`?range=1h\|6h\|24h\|7d\|30d`); `/history/recent` for sparklines |
+| `GET` | `/api/v1/containers/:id` · `/:id/logs` | One container with its healthcheck log · its logs (`?tail=200`) |
+| `POST` | `/api/v1/containers/:id/{restart,stop,start,update}` | Container control |
+| `POST` | `/api/v1/containers/:name/custom` | Icon, URL, category, pin, hide, `alertsOff`, `mutedUntil` |
+| `POST` | `/api/v1/pair` · `/pair/new-code` · `/pairing-code` | Pair with a code · print a new code · mint a code for another device |
+| `GET` / `DELETE` | `/api/v1/devices` · `/devices/:id` | List · revoke paired devices |
+| `POST` | `/api/v1/config/settings` | Settings (alert credentials are write-only) |
+| `POST` | `/api/v1/power/:action` | `shutdown` or `reboot`, body `{ "confirmation": "<hostname>" }` |
 
-Metric keys: `cpu`, `ram`, `swap`, `temp`, `netRx`, `netTx`, `disk`.
+Also: processes, logs, SMART, speed test, WAN, probes, routers and bookmarks; see the OpenAPI document.
 
 ---
 
 ## Local development
 
 ```bash
-# Install
-npm install && (cd client && npm install) && (cd server && npm install)
+# Install every workspace (one lockfile)
+npm install
 
-# Client on :5173 with hot reload, server on :3001
+# Web on :5173 with hot reload, Core on :3001 (the pairing code is printed here)
 npm run dev
 
-# Or build and serve the production bundle from the server
+# Checks
+npm run typecheck && npm test
+
+# Or build and serve the production bundle from Core
 npm run build && npm start
+
+# After changing the API contract (packages/contract/src)
+npm run generate -w @guardian/contract && npm run generate:api -w @guardian/web
 ```
 
 On a non-Linux machine the host and Docker collectors fall back to sample data and the dashboard says so — the UI is fully developable without a Linux host.
@@ -357,34 +406,28 @@ Chart series use a four-slot categorical palette assigned in fixed order and val
 
 ```
 Guardian/
-├── Dockerfile                    Multi-stage production image
-├── docker-compose.yml            Local development deployment
-├── docker-compose.yml.example    Standalone production template (GHCR image)
-├── server/                       Node · TypeScript · Express
+├── Dockerfile                    Multi-stage image: Core + bundled web UI (Node 22)
+├── docker-compose.yml.example    Production template (GHCR image, least privilege)
+├── packages/contract/            API v1 contract: zod schemas → openapi.json → web types, Swift models
+├── apps/core/                    Guardian Core: Node · TypeScript · Express
 │   └── src/
-│       ├── collectors/
-│       │   ├── host.ts           /proc & /sys — CPU, memory, temps, network
-│       │   ├── disk.ts           Filesystem discovery via /proc/mounts
-│       │   └── docker.ts         Socket client, stats streams, log demux
-│       ├── prober.ts             HTTP health checks on discovered ports
-│       ├── history.ts            Tiered 30-day metric store
-│       ├── logger.ts             Structured application log
-│       ├── power.ts              Guarded shutdown / reboot
-│       ├── store.ts              Persistence + payload validation
-│       └── index.ts              Sampling loop, SSE, API routes
-└── client/                       React 18 · Vite · Tailwind
-    └── src/
-        ├── components/
-        │   ├── ui/               Card, Button, Dialog, Input, Badge, Progress, Tabs
-        │   ├── layout/           Header, PowerMenu, SettingsModal, PruneBanner
-        │   ├── metrics/          MetricCard, CoreStrip, HostStatsBar, StorageGauges
-        │   ├── apps/             AppGrid, AppCard, Add/Edit modals
-        │   ├── logs/             LogsPanel, ContainerLogsModal
-        │   ├── services/         ServicesTable
-        │   └── charts/           LiveSparkline, TimeSeriesChart
-        ├── pages/                MetricDetailPage
-        ├── hooks/                useLiveTelemetry
-        └── lib/                  formatters, severity, router, metrics, icons
+│       ├── collectors/           /proc & /sys, disks, SMART, Docker, routers, WAN …
+│       ├── derive/               Verdict, glance summaries, container issues, alert muting
+│       ├── live.ts               Topic SSE: snapshots, diffs, summary
+│       ├── auth.ts               Device pairing and the write guard
+│       ├── meta.ts · http.ts     /meta, error envelope
+│       ├── problems.ts · alerts.ts  One problem list; Telegram/WhatsApp delivery
+│       ├── history.ts · store.ts · redact.ts
+│       └── index.ts              Sampling loop and /api/v1 routes
+├── apps/web/                     React 18 · Vite · Tailwind
+│   └── src/
+│       ├── api/                  Typed client + generated schema
+│       ├── hooks/                useLiveTelemetry (topics), useServerMeta
+│       └── components/ · pages/
+└── apps/ios/Guardian/            SwiftUI app (iOS 18+) and WidgetKit widgets
+    ├── Shared/                   Generated models, profile and App Group snapshot
+    ├── Guardian/                 App: Core (API, stores), DesignSystem, Features
+    └── GuardianWidgets/          Small and medium Home Screen widgets
 ```
 
 ---

@@ -48,3 +48,53 @@ export const HealthResponse = z
     lastSampleAt: z.number().nullable(),
   })
   .openapi('HealthResponse');
+
+/** A paired device as listed in Devices. The token itself is never returned after pairing. */
+export const Device = z
+  .object({
+    id: z.string(),
+    name: z.string(),
+    createdAt: z.number(),
+    lastSeenAt: z.number().optional(),
+    lastIp: z.string().optional(),
+    /** This is the device making the request. */
+    current: z.boolean(),
+  })
+  .openapi('Device');
+export type Device = z.infer<typeof Device>;
+
+/** `GET /session`: whether controls need pairing and whether this caller is paired. */
+export const Session = z
+  .object({
+    controlAuth: z.boolean(),
+    /** Always true when controlAuth is false. */
+    paired: z.boolean(),
+    device: Device.optional(),
+  })
+  .openapi('Session');
+export type Session = z.infer<typeof Session>;
+
+/** `POST /pair`. `client: "web"` sets an httpOnly cookie instead of returning the token. */
+export const PairRequest = z
+  .object({
+    code: z.string().openapi({ description: 'Six digits, from the Guardian log or a paired device', example: '042917' }),
+    name: z.string().optional().openapi({ description: 'Shown in Devices, e.g. "iPhone"' }),
+    client: z.enum(['web', 'native']).optional(),
+  })
+  .openapi('PairRequest');
+
+export const PairResponse = z
+  .object({
+    /** Present for native clients only. Store it in the Keychain; it is never shown again. */
+    token: z.string().optional(),
+    device: Device,
+  })
+  .openapi('PairResponse');
+export type PairResponse = z.infer<typeof PairResponse>;
+
+/** `POST /pairing-code`: a one-time code a paired device shows (as a QR code) to pair another. */
+export const PairingCode = z
+  .object({ code: z.string(), expiresAt: z.number() })
+  .openapi('PairingCode');
+
+export const DevicesResponse = z.object({ devices: z.array(Device) }).openapi('DevicesResponse');

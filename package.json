@@ -1,20 +1,24 @@
 {
   "name": "guardian",
-  "version": "1.1.0",
+  "version": "2.0.0",
   "description": "Ultra-lightweight self-hosted server & Docker dashboard + app launcher",
   "license": "MIT",
   "private": true,
   "workspaces": [
-    "packages/*"
+    "packages/*",
+    "apps/core",
+    "apps/web"
   ],
   "scripts": {
-    "dev:server": "cd server && npm run dev",
-    "dev:client": "cd client && npm run dev",
-    "dev": "concurrently \"npm run dev:server\" \"npm run dev:client\"",
-    "build:client": "cd client && npm run build",
-    "build:server": "cd server && npm run build",
-    "build": "npm run build:client && npm run build:server",
-    "start": "cd server && npm start"
+    "dev:core": "npm run dev -w @guardian/core",
+    "dev:web": "npm run dev -w @guardian/web",
+    "dev": "concurrently \"npm run dev:core\" \"npm run dev:web\"",
+    "build:web": "npm run build -w @guardian/web",
+    "build:core": "npm run build -w @guardian/core",
+    "build": "npm run build:web && npm run build:core",
+    "start": "npm start -w @guardian/core",
+    "typecheck": "tsc -p apps/core --noEmit && tsc -p apps/web --noEmit && tsc -p packages/contract --noEmit",
+    "test": "npm test -w @guardian/contract && npm test -w @guardian/core"
   },
   "devDependencies": {
     "concurrently": "^9.1.2"

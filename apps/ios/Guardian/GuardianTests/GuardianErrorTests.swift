@@ -81,7 +81,7 @@ struct GuardianErrorTests {
     }
 
     @Test func decodingErrorMeansNotGuardian() {
-        let error = Result { try JSONDecoder().decode(ServerIdentity.self, from: Data("{}".utf8)) }
+        let error = Result { try JSONDecoder().decode(API.Meta.self, from: Data("{}".utf8)) }
         guard case let .failure(failure) = error else {
             Issue.record("expected failure")
             return
@@ -98,50 +98,5 @@ struct GuardianErrorTests {
             #expect(!error.title.isEmpty)
             #expect(!error.message.isEmpty)
         }
-    }
-}
-
-@Suite("ServerIdentity decoding")
-struct ServerIdentityTests {
-    @Test func decodesAndIgnoresUnknownKeys() throws {
-        let json = """
-        {
-          "host": {
-            "hostname": "homelab",
-            "os": "Debian GNU/Linux 13 (trixie)",
-            "kernel": "6.12.0-amd64",
-            "uptimeSeconds": 3287,
-            "cpu": { "usagePercent": 5.6 },
-            "timestamp": 1797360113609
-          },
-          "containers": [{ "name": "app" }],
-          "sources": { "host": "live", "docker": "synthetic", "router": "live" }
-        }
-        """
-        let identity = try GuardianClient.makeDecoder().decode(ServerIdentity.self, from: Data(json.utf8))
-        #expect(identity.hostname == "homelab")
-        #expect(identity.os == "Debian GNU/Linux 13 (trixie)")
-        #expect(identity.kernel == "6.12.0-amd64")
-        #expect(identity.uptimeSeconds == 3287)
-        #expect(identity.sources?.host == .live)
-        #expect(identity.sources?.docker == .synthetic)
-        #expect(identity.isSampleData)
-    }
-
-    @Test func toleratesMissingAndMistypedOptionals() throws {
-        let json = #"{"host":{"hostname":"h","uptimeSeconds":"soon","os":null},"sources":{"host":"mystery"}}"#
-        let identity = try JSONDecoder().decode(ServerIdentity.self, from: Data(json.utf8))
-        #expect(identity.hostname == "h")
-        #expect(identity.os == nil)
-        #expect(identity.uptimeSeconds == nil)
-        #expect(identity.sources?.host == .unknown("mystery"))
-        #expect(!identity.isSampleData)
-    }
-
-    @Test(arguments: [
-        (40.0, "40s"), (3287, "54m"), (11_520, "3h 12m"), (878_400, "10d 4h"),
-    ])
-    func uptimeFormatting(seconds: Double, expected: String) {
-        #expect(ServerIdentity.formatUptime(seconds) == expected)
     }
 }

@@ -198,6 +198,29 @@
         ],
         "type": "object"
       },
+      "ContainerAlertState": {
+        "properties": {
+          "muted": {
+            "type": "boolean"
+          },
+          "reason": {
+            "enum": [
+              "label",
+              "override",
+              "snooze",
+              "ephemeral"
+            ],
+            "type": "string"
+          },
+          "until": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "muted"
+        ],
+        "type": "object"
+      },
       "ContainerHealth": {
         "enum": [
           "healthy",
@@ -228,6 +251,12 @@
       },
       "ContainerItem": {
         "properties": {
+          "alerts": {
+            "$ref": "#/components/schemas/ContainerAlertState"
+          },
+          "alertsLabelOff": {
+            "type": "boolean"
+          },
           "blockReadBytesPerSec": {
             "type": "number"
           },
@@ -306,6 +335,9 @@
               "$ref": "#/components/schemas/ContainerIssue"
             },
             "type": "array"
+          },
+          "lastHealthCheck": {
+            "$ref": "#/components/schemas/HealthCheckSummary"
           },
           "memoryBytes": {
             "type": "number"
@@ -474,6 +506,9 @@
       },
       "ContainerOverride": {
         "properties": {
+          "alertsOff": {
+            "type": "boolean"
+          },
           "category": {
             "type": "string"
           },
@@ -502,6 +537,9 @@
             },
             "type": "array"
           },
+          "mutedUntil": {
+            "type": "number"
+          },
           "order": {
             "type": "number"
           },
@@ -513,6 +551,9 @@
       },
       "ContainerOverrideUpdate": {
         "properties": {
+          "alertsOff": {
+            "type": "boolean"
+          },
           "category": {
             "type": "string"
           },
@@ -542,6 +583,12 @@
           },
           "integrationConfig": {
             "$ref": "#/components/schemas/IntegrationConfigUpdate"
+          },
+          "mutedUntil": {
+            "type": [
+              "number",
+              "null"
+            ]
           },
           "order": {
             "type": "number"
@@ -781,6 +828,12 @@
           "defaultHostMode": {
             "$ref": "#/components/schemas/HostMode"
           },
+          "ephemeralProjectPatterns": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
           "lanIp": {
             "type": "string"
           },
@@ -823,6 +876,49 @@
         "required": [
           "host",
           "docker"
+        ],
+        "type": "object"
+      },
+      "Device": {
+        "properties": {
+          "createdAt": {
+            "type": "number"
+          },
+          "current": {
+            "type": "boolean"
+          },
+          "id": {
+            "type": "string"
+          },
+          "lastIp": {
+            "type": "string"
+          },
+          "lastSeenAt": {
+            "type": "number"
+          },
+          "name": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "createdAt",
+          "current"
+        ],
+        "type": "object"
+      },
+      "DevicesResponse": {
+        "properties": {
+          "devices": {
+            "items": {
+              "$ref": "#/components/schemas/Device"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "devices"
         ],
         "type": "object"
       },
@@ -1268,6 +1364,25 @@
         ],
         "type": "object"
       },
+      "HealthCheckSummary": {
+        "properties": {
+          "exitCode": {
+            "type": "number"
+          },
+          "output": {
+            "type": "string"
+          },
+          "start": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "start",
+          "exitCode",
+          "output"
+        ],
+        "type": "object"
+      },
       "HealthProbe": {
         "properties": {
           "exitCode": {
@@ -1666,6 +1781,354 @@
         "description": "Integration settings to store. For secret keys: absent or \"\" keeps the stored value, null clears it.",
         "type": "object"
       },
+      "LiveContainersDiff": {
+        "properties": {
+          "baseSeq": {
+            "type": "integer"
+          },
+          "customApps": {
+            "items": {
+              "$ref": "#/components/schemas/CustomAppBookmark"
+            },
+            "type": "array"
+          },
+          "kind": {
+            "enum": [
+              "diff"
+            ],
+            "type": "string"
+          },
+          "logSignals": {
+            "items": {
+              "$ref": "#/components/schemas/ContainerLogSignal"
+            },
+            "type": "array"
+          },
+          "removed": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "seq": {
+            "type": "integer"
+          },
+          "serviceHealth": {
+            "items": {
+              "$ref": "#/components/schemas/ServiceHealthReport"
+            },
+            "type": "array"
+          },
+          "upserts": {
+            "items": {
+              "$ref": "#/components/schemas/ContainerItem"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "kind",
+          "seq",
+          "baseSeq",
+          "upserts",
+          "removed"
+        ],
+        "type": "object"
+      },
+      "LiveContainersSnapshot": {
+        "properties": {
+          "containers": {
+            "items": {
+              "$ref": "#/components/schemas/ContainerItem"
+            },
+            "type": "array"
+          },
+          "customApps": {
+            "items": {
+              "$ref": "#/components/schemas/CustomAppBookmark"
+            },
+            "type": "array"
+          },
+          "kind": {
+            "enum": [
+              "snapshot"
+            ],
+            "type": "string"
+          },
+          "logSignals": {
+            "items": {
+              "$ref": "#/components/schemas/ContainerLogSignal"
+            },
+            "type": "array"
+          },
+          "seq": {
+            "type": "integer"
+          },
+          "serviceHealth": {
+            "items": {
+              "$ref": "#/components/schemas/ServiceHealthReport"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "kind",
+          "seq",
+          "containers",
+          "customApps",
+          "serviceHealth",
+          "logSignals"
+        ],
+        "type": "object"
+      },
+      "LiveHost": {
+        "properties": {
+          "battery": {
+            "$ref": "#/components/schemas/BatteryTelemetry"
+          },
+          "cpu": {
+            "$ref": "#/components/schemas/CpuInfo"
+          },
+          "diskIo": {
+            "items": {
+              "$ref": "#/components/schemas/DiskIo"
+            },
+            "type": "array"
+          },
+          "fans": {
+            "items": {
+              "$ref": "#/components/schemas/FanSensor"
+            },
+            "type": "array"
+          },
+          "gpu": {
+            "items": {
+              "$ref": "#/components/schemas/GpuTelemetry"
+            },
+            "type": "array"
+          },
+          "hostname": {
+            "type": "string"
+          },
+          "kernel": {
+            "type": "string"
+          },
+          "memory": {
+            "$ref": "#/components/schemas/MemoryInfo"
+          },
+          "os": {
+            "type": "string"
+          },
+          "packageTempC": {
+            "type": "number"
+          },
+          "pressure": {
+            "$ref": "#/components/schemas/PressureInfo"
+          },
+          "rebootRequired": {
+            "type": "boolean"
+          },
+          "rebootRequiredPackages": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "seq": {
+            "type": "integer"
+          },
+          "thermals": {
+            "items": {
+              "$ref": "#/components/schemas/ThermalSensor"
+            },
+            "type": "array"
+          },
+          "throttle": {
+            "$ref": "#/components/schemas/CpuThrottle"
+          },
+          "timestamp": {
+            "type": "number"
+          },
+          "uptimeFormatted": {
+            "type": "string"
+          },
+          "uptimeInfo": {
+            "$ref": "#/components/schemas/UptimeInfo"
+          },
+          "uptimeSeconds": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "hostname",
+          "os",
+          "kernel",
+          "uptimeSeconds",
+          "uptimeFormatted",
+          "cpu",
+          "memory",
+          "thermals",
+          "timestamp",
+          "seq"
+        ],
+        "type": "object"
+      },
+      "LiveNetwork": {
+        "properties": {
+          "interfaces": {
+            "items": {
+              "$ref": "#/components/schemas/NetworkInterface"
+            },
+            "type": "array"
+          },
+          "probes": {
+            "items": {
+              "$ref": "#/components/schemas/ServiceProbeResult"
+            },
+            "type": "array"
+          },
+          "seq": {
+            "type": "integer"
+          },
+          "wan": {
+            "$ref": "#/components/schemas/WanTelemetry"
+          }
+        },
+        "required": [
+          "seq",
+          "interfaces",
+          "probes"
+        ],
+        "type": "object"
+      },
+      "LiveProblems": {
+        "properties": {
+          "problems": {
+            "items": {
+              "$ref": "#/components/schemas/Problem"
+            },
+            "type": "array"
+          },
+          "seq": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "seq",
+          "problems"
+        ],
+        "type": "object"
+      },
+      "LiveRouters": {
+        "properties": {
+          "router": {
+            "$ref": "#/components/schemas/RouterTelemetry"
+          },
+          "routers": {
+            "$ref": "#/components/schemas/RouterFleet"
+          },
+          "seq": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "seq"
+        ],
+        "type": "object"
+      },
+      "LiveStorage": {
+        "properties": {
+          "diskTrends": {
+            "items": {
+              "$ref": "#/components/schemas/DiskTrend"
+            },
+            "type": "array"
+          },
+          "disks": {
+            "items": {
+              "$ref": "#/components/schemas/DiskMount"
+            },
+            "type": "array"
+          },
+          "dockerDf": {
+            "$ref": "#/components/schemas/DockerSystemDf"
+          },
+          "physicalDisks": {
+            "items": {
+              "$ref": "#/components/schemas/PhysicalDisk"
+            },
+            "type": "array"
+          },
+          "reclaim": {
+            "$ref": "#/components/schemas/ReclaimReport"
+          },
+          "seq": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "seq",
+          "disks",
+          "physicalDisks",
+          "diskTrends",
+          "dockerDf"
+        ],
+        "type": "object"
+      },
+      "LiveSummary": {
+        "properties": {
+          "glance": {
+            "$ref": "#/components/schemas/Glance"
+          },
+          "hostname": {
+            "type": "string"
+          },
+          "kpi": {
+            "$ref": "#/components/schemas/SummaryKpi"
+          },
+          "os": {
+            "type": "string"
+          },
+          "point": {
+            "$ref": "#/components/schemas/HistoryPoint"
+          },
+          "problemCount": {
+            "type": "integer"
+          },
+          "problems": {
+            "items": {
+              "$ref": "#/components/schemas/Problem"
+            },
+            "type": "array"
+          },
+          "seq": {
+            "type": "integer"
+          },
+          "sources": {
+            "$ref": "#/components/schemas/DataSources"
+          },
+          "timestamp": {
+            "type": "number"
+          },
+          "uptimeSeconds": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "seq",
+          "timestamp",
+          "hostname",
+          "os",
+          "uptimeSeconds",
+          "glance",
+          "problems",
+          "problemCount",
+          "kpi",
+          "point",
+          "sources"
+        ],
+        "type": "object"
+      },
       "LoadSummary": {
         "properties": {
           "load1": {
@@ -1953,6 +2416,59 @@
         ],
         "type": "object"
       },
+      "PairRequest": {
+        "properties": {
+          "client": {
+            "enum": [
+              "web",
+              "native"
+            ],
+            "type": "string"
+          },
+          "code": {
+            "description": "Six digits, from the Guardian log or a paired device",
+            "example": "042917",
+            "type": "string"
+          },
+          "name": {
+            "description": "Shown in Devices, e.g. \"iPhone\"",
+            "type": "string"
+          }
+        },
+        "required": [
+          "code"
+        ],
+        "type": "object"
+      },
+      "PairResponse": {
+        "properties": {
+          "device": {
+            "$ref": "#/components/schemas/Device"
+          },
+          "token": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "device"
+        ],
+        "type": "object"
+      },
+      "PairingCode": {
+        "properties": {
+          "code": {
+            "type": "string"
+          },
+          "expiresAt": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "code",
+          "expiresAt"
+        ],
+        "type": "object"
+      },
       "PhysicalDisk": {
         "properties": {
           "crcErrors": {
@@ -2226,6 +2742,9 @@
       },
       "Problem": {
         "properties": {
+          "container": {
+            "type": "string"
+          },
           "detail": {
             "type": "string"
           },
@@ -2234,6 +2753,9 @@
           },
           "label": {
             "type": "string"
+          },
+          "muted": {
+            "type": "boolean"
           },
           "scope": {
             "enum": [
@@ -2373,6 +2895,20 @@
           "sample"
         ],
         "type": "string"
+      },
+      "RecentHistoryResponse": {
+        "properties": {
+          "points": {
+            "items": {
+              "$ref": "#/components/schemas/HistoryPoint"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "points"
+        ],
+        "type": "object"
       },
       "ReclaimEntry": {
         "properties": {
@@ -3261,6 +3797,24 @@
         ],
         "type": "object"
       },
+      "Session": {
+        "properties": {
+          "controlAuth": {
+            "type": "boolean"
+          },
+          "device": {
+            "$ref": "#/components/schemas/Device"
+          },
+          "paired": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "controlAuth",
+          "paired"
+        ],
+        "type": "object"
+      },
       "SettingsUpdateRequest": {
         "properties": {
           "alertCooldownMinutes": {
@@ -3298,6 +3852,12 @@
           },
           "defaultHostMode": {
             "$ref": "#/components/schemas/HostMode"
+          },
+          "ephemeralProjectPatterns": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
           },
           "lanIp": {
             "type": "string"
@@ -3566,6 +4126,39 @@
           "null"
         ]
       },
+      "SummaryKpi": {
+        "properties": {
+          "cpuPercent": {
+            "type": "number"
+          },
+          "iowaitPercent": {
+            "type": "number"
+          },
+          "memoryPercent": {
+            "type": "number"
+          },
+          "netRxBytesPerSec": {
+            "type": "number"
+          },
+          "netTxBytesPerSec": {
+            "type": "number"
+          },
+          "swapPercent": {
+            "type": "number"
+          },
+          "tempC": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "cpuPercent",
+          "iowaitPercent",
+          "memoryPercent",
+          "netRxBytesPerSec",
+          "netTxBytesPerSec"
+        ],
+        "type": "object"
+      },
       "ThermalSensor": {
         "properties": {
           "isCritical": {
@@ -3750,7 +4343,8 @@
       "name": "MIT"
     },
     "title": "Guardian API",
-    "version": "1.0.0"
+    "version": "1.1.0",
+    "x-api-level": 1
   },
   "openapi": "3.1.0",
   "paths": {
@@ -3848,6 +4442,59 @@
         "summary": "Patch dashboard settings",
         "tags": [
           "config"
+        ]
+      }
+    },
+    "/api/v1/containers/{id}": {
+      "get": {
+        "operationId": "getContainer",
+        "parameters": [
+          {
+            "description": "Container id or name",
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "description": "Container id or name",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ContainerItem"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "No such container"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Unexpected server error"
+          }
+        },
+        "summary": "One container, with its full healthcheck log",
+        "tags": [
+          "containers"
         ]
       }
     },
@@ -4340,6 +4987,118 @@
         ]
       }
     },
+    "/api/v1/devices": {
+      "get": {
+        "operationId": "listDevices",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DevicesResponse"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Missing or invalid device token"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Unexpected server error"
+          }
+        },
+        "security": [
+          {
+            "deviceToken": []
+          }
+        ],
+        "summary": "Paired devices",
+        "tags": [
+          "pairing"
+        ]
+      }
+    },
+    "/api/v1/devices/{id}": {
+      "delete": {
+        "operationId": "revokeDevice",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OkResponse"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Missing or invalid device token"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "No such device"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Unexpected server error"
+          }
+        },
+        "security": [
+          {
+            "deviceToken": []
+          }
+        ],
+        "summary": "Revoke a paired device (`current` revokes the caller)",
+        "tags": [
+          "pairing"
+        ]
+      }
+    },
     "/api/v1/disks/smart": {
       "get": {
         "operationId": "getSmartDisks",
@@ -4565,6 +5324,38 @@
         ]
       }
     },
+    "/api/v1/history/recent": {
+      "get": {
+        "description": "Fetch once, then append `summary.point` from each live tick.",
+        "operationId": "getRecentHistory",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RecentHistoryResponse"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Unexpected server error"
+          }
+        },
+        "summary": "The short-term series behind the sparklines",
+        "tags": [
+          "history"
+        ]
+      }
+    },
     "/api/v1/history/{metric}": {
       "get": {
         "operationId": "getMetricHistory",
@@ -4634,21 +5425,62 @@
     },
     "/api/v1/live": {
       "get": {
-        "description": "A `text/event-stream`. The first frame is sent immediately, then one per sample. Each `data:` line is one JSON-encoded `FullDashboardState`. Lines starting with `:` are keep-alive comments and carry no data.",
+        "description": "A `text/event-stream`. Lines starting with `:` are keep-alive comments.\n\nWith `topics`, each event is named after its topic, carries `id: <seq>`, and its `data:` is that topic's payload:\n`summary` → LiveSummary (every tick), `problems` → LiveProblems (on connect, then on change), `containers` → LiveContainers (a snapshot on connect, then diffs whose `baseSeq` chains them),\n`host` → LiveHost (every tick), `storage` → LiveStorage (on connect, then on change), `network` → LiveNetwork (every tick),\n`routers` → LiveRouters (on connect, then on change). Every connect starts with a snapshot of each subscribed topic;\na client that sees a containers diff with an unexpected `baseSeq` reconnects.\n\nWithout `topics` (deprecated; kept for one minor version), each unnamed `data:` frame is a whole FullDashboardState.",
         "operationId": "streamLive",
+        "parameters": [
+          {
+            "description": "Comma-separated LiveTopic list; unknown names are ignored.",
+            "in": "query",
+            "name": "topics",
+            "required": false,
+            "schema": {
+              "description": "Comma-separated LiveTopic list; unknown names are ignored.",
+              "example": "summary,containers",
+              "type": "string"
+            }
+          }
+        ],
         "responses": {
           "200": {
             "content": {
               "text/event-stream": {
                 "schema": {
-                  "$ref": "#/components/schemas/FullDashboardState"
+                  "anyOf": [
+                    {
+                      "$ref": "#/components/schemas/LiveSummary"
+                    },
+                    {
+                      "$ref": "#/components/schemas/LiveProblems"
+                    },
+                    {
+                      "$ref": "#/components/schemas/LiveContainersSnapshot"
+                    },
+                    {
+                      "$ref": "#/components/schemas/LiveContainersDiff"
+                    },
+                    {
+                      "$ref": "#/components/schemas/LiveHost"
+                    },
+                    {
+                      "$ref": "#/components/schemas/LiveStorage"
+                    },
+                    {
+                      "$ref": "#/components/schemas/LiveNetwork"
+                    },
+                    {
+                      "$ref": "#/components/schemas/LiveRouters"
+                    },
+                    {
+                      "$ref": "#/components/schemas/FullDashboardState"
+                    }
+                  ]
                 }
               }
             },
-            "description": "Event stream; each `data:` payload is a FullDashboardState"
+            "description": "Event stream. Each topic event's data is the matching Live* schema; legacy frames are FullDashboardState."
           }
         },
-        "summary": "Server-sent event stream of dashboard snapshots",
+        "summary": "Server-sent event stream: topic events, or whole-state frames",
         "tags": [
           "state"
         ]
@@ -4855,6 +5687,187 @@
         "summary": "Re-resolve public IP, ISP and WAN latency",
         "tags": [
           "network"
+        ]
+      }
+    },
+    "/api/v1/pair": {
+      "post": {
+        "description": "Codes are six digits, valid 10 minutes and single-use. Limited to 5 attempts per minute per IP; a code is invalidated after 10 failures. With `client: \"web\"` the token is set as an httpOnly cookie and omitted from the body.",
+        "operationId": "pair",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PairRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PairResponse"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Malformed code"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Wrong or expired code"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Control auth is off; nothing to pair"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Too many attempts"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Unexpected server error"
+          }
+        },
+        "summary": "Exchange a one-time pairing code for a device token",
+        "tags": [
+          "pairing"
+        ]
+      }
+    },
+    "/api/v1/pair/new-code": {
+      "post": {
+        "description": "The code is never returned; read it with `docker logs guardian`. Rate-limited like `/pair`.",
+        "operationId": "requestPairingCode",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OkResponse"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Too many attempts"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Unexpected server error"
+          }
+        },
+        "summary": "Print a fresh pairing code to the Guardian log",
+        "tags": [
+          "pairing"
+        ]
+      }
+    },
+    "/api/v1/pairing-code": {
+      "post": {
+        "description": "Shown as a QR code: `guardian://pair?url=<server url>&code=<code>`.",
+        "operationId": "createPairingCode",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PairingCode"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Missing or invalid device token"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Control auth is off; nothing to pair"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Unexpected server error"
+          }
+        },
+        "security": [
+          {
+            "deviceToken": []
+          }
+        ],
+        "summary": "Mint a one-time code to pair another device",
+        "tags": [
+          "pairing"
         ]
       }
     },
@@ -5363,6 +6376,37 @@
         ]
       }
     },
+    "/api/v1/session": {
+      "get": {
+        "operationId": "getSession",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Session"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Unexpected server error"
+          }
+        },
+        "summary": "Whether controls need pairing, and whether this caller is paired",
+        "tags": [
+          "pairing"
+        ]
+      }
+    },
     "/api/v1/speedtest/history": {
       "get": {
         "operationId": "getSpeedtestHistory",
@@ -5501,6 +6545,38 @@
           "state"
         ]
       }
+    },
+    "/api/v1/summary": {
+      "get": {
+        "description": "Sends an `ETag`; a matching `If-None-Match` gets an empty 304.",
+        "operationId": "getSummary",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LiveSummary"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Unexpected server error"
+          }
+        },
+        "summary": "The `summary` topic as one request, for widgets and Shortcuts",
+        "tags": [
+          "state"
+        ]
+      }
     }
   },
   "servers": [
@@ -5512,6 +6588,9 @@
   "tags": [
     {
       "name": "system"
+    },
+    {
+      "name": "pairing"
     },
     {
       "name": "state"

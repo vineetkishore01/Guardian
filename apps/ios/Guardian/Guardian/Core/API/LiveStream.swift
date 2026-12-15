@@ -2,21 +2,23 @@
 //  LiveStream.swift
 //  Guardian
 //
-//  Holds one `GET /api/live` Server-Sent Events connection open, feeds the
-//  bytes through `SSEParser`, and keeps it alive:
+//  Holds one `GET /api/v1/live?topics=…` Server-Sent Events connection open,
+//  feeds the bytes through `SSEParser`, and keeps it alive:
 //  - reconnects with backoff (1, 2, 5, 10 s, capped);
 //  - a stall watchdog drops the connection when no byte arrives for 45 s
 //    (the server's heartbeat is 20 s, so that is two missed beats plus slack).
 //
-//  Frames are yielded as raw `Data`; decoding is the consumer's job, off the
-//  main actor.
+//  Each topic event is yielded with its name and raw `Data`; decoding is the
+//  consumer's job, off the main actor. Every (re)connect starts with a
+//  snapshot of each subscribed topic, so a reconnect also resynchronises.
 //
 
 import Foundation
 import Synchronization
 
 nonisolated enum LiveEvent: Sendable {
-    case frame(Data)
+    /// One topic payload: `summary`, `containers`, `host`, … with its `id: <seq>`.
+    case topic(name: String, data: Data)
     case stateChanged(ConnectionState)
 }
 
@@ -29,6 +31,8 @@ actor LiveStream {
     }
 
     let baseURL: URL
+    /// Topic names for `?topics=`. Never empty: an empty list would get legacy whole-state frames.
+    let topics: [String]
     private let session: URLSession
     private let configuration: Configuration
     private let authorization: AuthorizationProvider?
@@ -36,11 +40,13 @@ actor LiveStream {
 
     init(
         baseURL: URL,
+        topics: [String],
         session: URLSession = LiveStream.defaultSession,
         configuration: Configuration = Configuration(),
         authorization: AuthorizationProvider? = nil
     ) {
         self.baseURL = baseURL
+        self.topics = topics.isEmpty ? ["summary"] : topics
         self.session = session
         self.configuration = configuration
         self.authorization = authorization
@@ -124,7 +130,10 @@ actor LiveStream {
     }
 
     private func makeRequest() async -> URLRequest {
-        var request = URLRequest(url: baseURL.appending(path: "api/live"))
+        let url = baseURL
+            .appending(path: "api/v1/live")
+            .appending(queryItems: [URLQueryItem(name: "topics", value: topics.joined(separator: ","))])
+        var request = URLRequest(url: url)
         request.setValue("text/event-stream", forHTTPHeaderField: "Accept")
         request.setValue("no-cache", forHTTPHeaderField: "Cache-Control")
         if let header = await authorization?() {
@@ -183,11 +192,12 @@ actor LiveStream {
                     activity.touch()
                     sinceTouch = 0
                 }
-                guard let event = parser.feed(byte: byte), event.event == "message" else { continue }
+                // Named topic events only; unnamed legacy frames are never requested.
+                guard let event = parser.feed(byte: byte), event.event != "message" else { continue }
                 if activity.recordFrame() == 1 {
                     continuation.yield(.stateChanged(.live))
                 }
-                continuation.yield(.frame(Data(event.data.utf8)))
+                continuation.yield(.topic(name: event.event, data: Data(event.data.utf8)))
             }
             // Server closed the stream cleanly.
             return Outcome(receivedFrame: activity.frameCount > 0, lastEventID: parser.lastEventID.nilIfEmpty, error: nil)
