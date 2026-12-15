@@ -208,14 +208,7 @@ final class TelemetryStore {
                 restartStream()
                 return
             }
-            let removed = Set(diff.removed)
-            var byId = Dictionary(uniqueKeysWithValues: containers.map { ($0.id, $0) })
-            for id in removed { byId[id] = nil }
-            for c in diff.upserts { byId[c.id] = c }
-            // Keep existing order; new containers go last.
-            var ordered = containers.compactMap { byId.removeValue(forKey: $0.id) }
-            ordered += diff.upserts.filter { byId[$0.id] != nil }
-            containers = ordered
+            containers = Self.applying(diff, to: containers)
             if let apps = diff.customApps { customApps = apps }
             if let health = diff.serviceHealth { serviceHealth = health }
             if let signals = diff.logSignals { logSignals = signals }
@@ -229,6 +222,18 @@ final class TelemetryStore {
         case .routers(let r):
             routers = r
         }
+    }
+
+    /// Merges a containers diff: removals dropped, upserts replace in place,
+    /// new containers appended in the order the server sent them.
+    nonisolated static func applying(_ diff: API.LiveContainersDiff, to containers: [API.ContainerItem]) -> [API.ContainerItem] {
+        let removed = Set(diff.removed)
+        var byId: [String: API.ContainerItem] = [:]
+        for c in containers where !removed.contains(c.id) { byId[c.id] = c }
+        for c in diff.upserts { byId[c.id] = c }
+        var ordered = containers.compactMap { byId.removeValue(forKey: $0.id) }
+        ordered += diff.upserts.filter { byId.removeValue(forKey: $0.id) != nil }
+        return ordered
     }
 
     /// Optimistic local updates after an action, until the next event lands.
