@@ -4343,7 +4343,7 @@
       "name": "MIT"
     },
     "title": "Guardian API",
-    "version": "1.0.0",
+    "version": "1.1.0",
     "x-api-level": 1
   },
   "openapi": "3.1.0",

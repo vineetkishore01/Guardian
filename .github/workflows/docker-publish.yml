@@ -52,6 +52,9 @@ jobs:
           npm run generate:api -w @guardian/web
           git diff --exit-code -- apps/web/src/api/schema.d.ts
 
+      - name: iOS models are generated from the current openapi.json
+        run: npm run generate:swift -w @guardian/contract -- --check
+
       # A breaking API change must bump API_LEVEL.
       - name: Contract diff against the base branch
         if: github.event_name == 'pull_request'

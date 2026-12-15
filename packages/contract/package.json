@@ -1,6 +1,6 @@
 {
   "name": "@guardian/contract",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "Guardian API v1 wire contract: zod schemas, inferred TypeScript types and the generated OpenAPI document",
   "private": true,
   "license": "MIT",

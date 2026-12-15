@@ -6,11 +6,15 @@
 #   2. Adjust optional environment variables below (LAN/Tailscale IPs, NAS paths)
 #   3. Run: docker compose up -d
 #   4. Access the dashboard at http://<your-server-ip>:3001
+#   5. Viewing is open. To use controls (restart, update, settings, power), pair
+#      once with the code Guardian prints on start:  docker logs guardian
+#      The iPhone app pairs by scanning Settings -> Devices -> Pair iPhone.
 # ==============================================================================
 
 services:
   guardian:
-    image: ghcr.io/vineetkishore01/guardian:latest
+    # Pin a major version so an upgrade never surprises you; ':latest' tracks main.
+    image: ghcr.io/vineetkishore01/guardian:2
     container_name: guardian
     restart: unless-stopped
 
@@ -55,9 +59,8 @@ services:
       # - /mnt/storage:/host/mnt/storage:ro
 
       # --- Optional Physical Disks & S.M.A.R.T. Health Telemetry ---
-      # Mount host /dev to read drive SMART status, NVMe endurance, temperatures, and sector health:
-      # - /dev:/dev:ro
-      # Note: For full smartctl access to physical drives, cap_add: [SYS_RAWIO, SYS_ADMIN] or privileged: true may be set.
+      # Prefer the least-privilege 'devices' + 'cap_add' block below over mounting all of /dev
+      # or 'privileged: true'.
 
       # --- Persistent Data ---
       # Stores custom app icons, bookmarks, dashboard settings, 30-day historical metrics, and logs
@@ -90,11 +93,48 @@ services:
       # Optional: Custom Power Command (if not using default Docker helper container)
       # - GUARDIAN_POWER_COMMAND=/usr/bin/ssh admin@host sudo systemctl {action}
 
+      # Control pairing (default on). 'off' makes every control open to anyone who can
+      # reach Guardian; the web UI then shows a permanent "Controls unprotected" banner.
+      # - GUARDIAN_CONTROL_AUTH=off
+
+      # Headless: serve only the API (for the iOS app, widgets and scripts), no web UI.
+      # - GUARDIAN_WEB=false
+
+      # Extra browser origins allowed to call the API (comma-separated), e.g. a
+      # reverse-proxy hostname different from the one Guardian sees.
+      # - GUARDIAN_ALLOWED_ORIGINS=https://guardian.example.lan
+
+    # --- Optional: S.M.A.R.T. with least privilege ---
+    # List each physical drive, and grant raw I/O only (smartctl needs it for ATA passthrough).
+    # devices:
+    #   - /dev/sda:/dev/sda
+    #   - /dev/nvme0:/dev/nvme0
+    # cap_add:
+    #   - SYS_RAWIO
+
     deploy:
       resources:
         limits:
           memory: 128M
           cpus: '0.50'
+
+  # --- Optional: telemetry-only install through a read-only Docker API proxy ---
+  # Guardian then never touches the Docker socket directly. Restart, update and prune
+  # are refused by the proxy (by design). To use it: uncomment this service, remove
+  # the docker.sock mount from 'guardian', and add DOCKER_HOST=tcp://docker-proxy:2375
+  # to Guardian's environment.
+  # docker-proxy:
+  #   image: tecnativa/docker-socket-proxy:latest
+  #   container_name: guardian-docker-proxy
+  #   restart: unless-stopped
+  #   environment:
+  #     - CONTAINERS=1
+  #     - IMAGES=1
+  #     - SYSTEM=1
+  #     - INFO=1
+  #     - POST=0
+  #   volumes:
+  #     - /var/run/docker.sock:/var/run/docker.sock:ro
 
 volumes:
   guardian_data:

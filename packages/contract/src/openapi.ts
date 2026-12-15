@@ -52,7 +52,7 @@ export const API_PREFIX = '/api/v1';
 /** Bumped on any contract change a deployed client cannot tolerate. Served by `GET /meta`. */
 export const API_LEVEL = 1;
 /** Contract version; independent of the Guardian release. */
-export const CONTRACT_VERSION = '1.0.0';
+export const CONTRACT_VERSION = '1.1.0';
 
 export const registry = new OpenAPIRegistry();
 

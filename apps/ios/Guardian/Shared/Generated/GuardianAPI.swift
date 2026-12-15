@@ -6,7 +6,7 @@
 //  packages/contract/scripts/generate-swift.ts. Do not edit by hand:
 //  run `npm run generate:swift -w @guardian/contract`.
 //
-//  Contract 1.0.0, API level 1.
+//  Contract 1.1.0, API level 1.
 //
 
 import Foundation

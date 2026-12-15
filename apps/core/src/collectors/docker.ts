@@ -6,7 +6,23 @@ import { logger } from '../logger.js';
 
 const DOCKER_SOCKET = process.env.DOCKER_SOCKET || '/var/run/docker.sock';
 
+/*
+ * DOCKER_HOST=tcp://host:port talks to the daemon over TCP instead of the
+ * socket, e.g. through a read-only docker-socket-proxy for telemetry-only
+ * installs (control actions then fail with the proxy's 403, by design).
+ */
+const DOCKER_TCP = (() => {
+  const match = /^tcp:\/\/([^:/]+)(?::(\d+))?/.exec(process.env.DOCKER_HOST ?? '');
+  return match ? { host: match[1], port: Number(match[2] ?? 2375) } : null;
+})();
+
+/** Connection options for http.request: the TCP endpoint or the Unix socket. */
+function dockerTarget(): { socketPath: string } | { host: string; port: number } {
+  return DOCKER_TCP ?? { socketPath: DOCKER_SOCKET };
+}
+
 function isDockerSocketAvailable(): boolean {
+  if (DOCKER_TCP) return true;
   try {
     return fs.existsSync(DOCKER_SOCKET);
   } catch {
@@ -40,7 +56,7 @@ function dockerApiRequest<T>(
     let isSettled = false;
     const payload = postData ? JSON.stringify(postData) : null;
     const options: http.RequestOptions = {
-      socketPath: DOCKER_SOCKET,
+      ...dockerTarget(),
       path,
       method,
       headers: {
@@ -346,7 +362,7 @@ class ContainerStatsStreams {
 
     const req = http.request(
       {
-        socketPath: DOCKER_SOCKET,
+        ...dockerTarget(),
         path: `/containers/${id}/stats?stream=true`,
         method: 'GET',
         headers: { Host: 'docker' },
@@ -828,7 +844,7 @@ function dockerRawRequest(path: string): Promise<Buffer> {
 
     let settled = false;
     const req = http.request(
-      { socketPath: DOCKER_SOCKET, path, method: 'GET', headers: { Host: 'docker' } },
+      { ...dockerTarget(), path, method: 'GET', headers: { Host: 'docker' } },
       (res) => {
         const chunks: Buffer[] = [];
         let size = 0;
@@ -1084,7 +1100,7 @@ export function pullDockerImage(imageName: string): Promise<string> {
     let isSettled = false;
     const req = http.request(
       {
-        socketPath: DOCKER_SOCKET,
+        ...dockerTarget(),
         path: pullPath,
         method: 'POST',
         headers: { Host: 'docker' },
