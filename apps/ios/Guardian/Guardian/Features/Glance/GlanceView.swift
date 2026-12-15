@@ -115,11 +115,16 @@ struct GlanceView: View {
 
 // MARK: - Verdict
 
+/// Core's verdict. Healthy: the sentence, which says what "healthy" is made of.
+/// Faults: the worst few as a vertical list (the sentence would only repeat them),
+/// then a row that opens every problem.
 struct VerdictCard: View {
     var verdict: API.Verdict
     var problems: [API.Problem]
     var onOpen: () -> Void
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    static let shownProblems = 3
 
     private var tone: Severity {
         switch verdict.level {
@@ -131,39 +136,27 @@ struct VerdictCard: View {
     }
 
     private var active: [API.Problem] { problems.filter { $0.muted != true } }
+    private var showsList: Bool { verdict.level != .ok && verdict.level != .sample && !active.isEmpty }
 
     var body: some View {
         Button(action: onOpen) {
             Card(fill: tone == .ok ? .guardian.card : tone.softColor) {
                 VStack(alignment: .leading, spacing: 12) {
-                    HStack(alignment: .firstTextBaseline, spacing: Spacing.s) {
-                        Image(systemName: verdict.level == .sample ? "flask" : tone.symbol)
-                            .foregroundStyle(tone.color)
-                            .symbolEffect(.bounce, value: reduceMotion ? 0 : active.count)
-                        Text(verdict.lead)
-                            .font(.headline)
-                            .foregroundStyle(tone == .neutral ? .guardian.foreground : tone.color)
-                        Spacer(minLength: 0)
-                        if !problems.isEmpty {
-                            Image(systemName: "chevron.right")
-                                .font(.footnote.weight(.semibold))
-                                .foregroundStyle(.guardian.mutedForeground)
-                        }
-                    }
-                    Text(verdict.body)
-                        .font(.body)
-                        .foregroundStyle(.guardian.foreground)
-                        .fixedSize(horizontal: false, vertical: true)
-                        .multilineTextAlignment(.leading)
-                    if !active.isEmpty {
-                        ScrollView(.horizontal, showsIndicators: false) {
-                            HStack(spacing: Spacing.s) {
-                                ForEach(active.prefix(8), id: \.id) { problem in
-                                    ProblemChip(problem: problem)
-                                }
+                    header
+                    if showsList {
+                        VStack(spacing: 0) {
+                            ForEach(Array(active.prefix(Self.shownProblems).enumerated()), id: \.element.id) { index, problem in
+                                if index > 0 { Divider().overlay(tone.color.opacity(0.15)) }
+                                ProblemLine(problem: problem)
                             }
                         }
-                        .scrollClipDisabled()
+                        footer
+                    } else {
+                        Text(verdict.body)
+                            .font(.subheadline)
+                            .foregroundStyle(.guardian.foreground)
+                            .fixedSize(horizontal: false, vertical: true)
+                            .multilineTextAlignment(.leading)
                     }
                 }
             }
@@ -173,20 +166,64 @@ struct VerdictCard: View {
         .accessibilityLabel("\(verdict.lead). \(verdict.body)")
         .accessibilityHint(problems.isEmpty ? "" : "Shows all problems")
     }
+
+    private var header: some View {
+        HStack(spacing: Spacing.s) {
+            Image(systemName: verdict.level == .sample ? "flask" : tone.symbol)
+                .font(.title3)
+                .foregroundStyle(tone.color)
+                .symbolEffect(.bounce, value: reduceMotion ? 0 : active.count)
+            Text(verdict.lead)
+                .font(.headline)
+                .foregroundStyle(tone == .neutral ? .guardian.foreground : tone.color)
+            Spacer(minLength: 0)
+            if !active.isEmpty {
+                Text("\(active.count)")
+                    .font(.footnote.weight(.bold).monospacedDigit())
+                    .foregroundStyle(tone == .neutral ? .guardian.foreground : tone.color)
+                    .padding(.horizontal, 8)
+                    .padding(.vertical, 2)
+                    .background(tone.color.opacity(0.15), in: Capsule())
+                    .accessibilityLabel("\(active.count) problems")
+            }
+        }
+    }
+
+    private var footer: some View {
+        HStack {
+            let rest = active.count - min(active.count, Self.shownProblems)
+            Text(rest > 0 ? "See all \(active.count) problems" : "Details and actions")
+                .font(.footnote.weight(.semibold))
+            Spacer()
+            Image(systemName: "chevron.right").font(.footnote.weight(.semibold))
+        }
+        .foregroundStyle(.guardian.brand)
+    }
 }
 
-struct ProblemChip: View {
+/// One problem: icon, label, and its detail on a single line.
+struct ProblemLine: View {
     var problem: API.Problem
 
     var body: some View {
-        Label(problem.label, systemImage: ProblemsSheet.symbol(for: problem))
-            .font(.footnote.weight(.medium))
-            .foregroundStyle(problem.severity.tone.color)
-            .lineLimit(1)
-            .padding(.horizontal, 10)
-            .padding(.vertical, 6)
-            .background(Color.guardian.background.opacity(0.5), in: Capsule())
-            .overlay(Capsule().strokeBorder(problem.severity.tone.color.opacity(0.35), lineWidth: 0.5))
+        HStack(alignment: .firstTextBaseline, spacing: 10) {
+            Image(systemName: ProblemsSheet.symbol(for: problem))
+                .font(.subheadline)
+                .foregroundStyle(problem.severity.tone.color)
+                .frame(width: 20)
+            VStack(alignment: .leading, spacing: 1) {
+                Text(problem.label)
+                    .font(.subheadline.weight(.semibold))
+                    .foregroundStyle(.guardian.foreground)
+                    .lineLimit(1)
+                Text(problem.detail)
+                    .font(.caption)
+                    .foregroundStyle(.guardian.mutedForeground)
+                    .lineLimit(1)
+            }
+            Spacer(minLength: 0)
+        }
+        .padding(.vertical, 8)
     }
 }
 
