@@ -12,5 +12,7 @@
 		<key>NSAllowsLocalNetworking</key>
 		<true/>
 	</dict>
+	<key>GuardianAppGroup</key>
+	<string>group.$(GUARDIAN_BUNDLE_PREFIX).Guardian</string>
 </dict>
 </plist>

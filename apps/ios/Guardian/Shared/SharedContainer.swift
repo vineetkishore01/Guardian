@@ -12,7 +12,9 @@
 import Foundation
 
 nonisolated enum SharedContainer {
-    static let appGroup = "group.app.guardian.Guardian"
+    /// From Info.plist (`GuardianAppGroup`), so it follows `GUARDIAN_BUNDLE_PREFIX`.
+    static let appGroup = Bundle.main.object(forInfoDictionaryKey: "GuardianAppGroup") as? String
+        ?? "group.app.guardian.Guardian"
 
     private static let profileKey = "shared.profile"
     private static let snapshotKey = "shared.snapshot"

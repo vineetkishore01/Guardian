@@ -213,7 +213,14 @@ Codes are single-use, expire after 10 minutes, allow 5 attempts per minute and a
 
 ## iPhone app
 
-`apps/ios` is a native SwiftUI client (iOS 18+). It covers Glance (verdict, KPIs, problems), Containers (actions, logs, alerts), Storage (volumes, SMART, prune), Network (WAN, speed test, probes, routers), metric history charts, processes, settings and power, plus small and medium Home Screen widgets. It is LAN-only for now: away from home it shows the last data it received and says so. Build it from Xcode with a free Apple ID; destructive actions ask for Face ID.
+`apps/ios` is a native SwiftUI client (iOS 18+). It covers Glance (verdict, KPIs, problems), Containers (actions, logs, alerts), Storage (volumes, SMART, prune), Network (WAN, speed test, probes, routers), metric history charts, processes, settings and power, plus small and medium Home Screen widgets. It is LAN-only for now: away from home it shows the last data it received and says so. Build it from Xcode; destructive actions ask for Face ID.
+
+Signing: bundle identifiers derive from the `GUARDIAN_BUNDLE_PREFIX` build setting (default `app.guardian`, which is already registered to another team). Use your own, e.g.
+```bash
+xcodebuild -project apps/ios/Guardian/Guardian.xcodeproj -scheme Guardian -destination 'id=<iPhone UDID>' \
+  -allowProvisioningUpdates DEVELOPMENT_TEAM=<team id> GUARDIAN_BUNDLE_PREFIX=io.github.<you> build
+```
+A free Apple ID (Personal Team) cannot use App Groups. Add `CODE_SIGN_ENTITLEMENTS=` to build without one: the app works fully, but the Home Screen widget cannot see the app's server and shows "Open Guardian to add your server". Widgets need a paid developer account.
 
 ---
 
