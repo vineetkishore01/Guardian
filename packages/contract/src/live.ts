@@ -11,11 +11,11 @@ import { DataSources } from './meta.js';
 
 /*
  * Topic payloads for `GET /live?topics=…`. Each SSE event is named after its
- * topic and carries `id: <seq>`. See server/src/live.ts for the delivery rules.
+ * topic and carries `id: <seq>`. See apps/core/src/live.ts for the delivery rules.
  */
 
 export const LiveTopic = z
-  .enum(['summary', 'containers', 'host', 'storage', 'network', 'routers'])
+  .enum(['summary', 'problems', 'containers', 'host', 'storage', 'network', 'routers'])
   .openapi('LiveTopic');
 export type LiveTopic = z.infer<typeof LiveTopic>;
 
@@ -115,6 +115,12 @@ export const LiveNetwork = z
   })
   .openapi('LiveNetwork');
 export type LiveNetwork = z.infer<typeof LiveNetwork>;
+
+/** `problems`: the full list (summary carries at most 8). On connect, then when it changes. */
+export const LiveProblems = z
+  .object({ seq: z.number().int(), problems: z.array(Problem) })
+  .openapi('LiveProblems');
+export type LiveProblems = z.infer<typeof LiveProblems>;
 
 /** `routers`: on connect, then when it changes. */
 export const LiveRouters = z

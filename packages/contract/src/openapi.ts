@@ -15,7 +15,7 @@ import type { ZodType } from 'zod';
 import { z } from './zod.js';
 import { ApiError, OkResponse } from './errors.js';
 import { FullDashboardState } from './state.js';
-import { LiveSummary, LiveContainers, LiveHost, LiveStorage, LiveNetwork, LiveRouters, RecentHistoryResponse } from './live.js';
+import { LiveSummary, LiveProblems, LiveContainers, LiveHost, LiveStorage, LiveNetwork, LiveRouters, RecentHistoryResponse } from './live.js';
 import { Meta, HealthResponse, Session, PairRequest, PairResponse, PairingCode, DevicesResponse } from './meta.js';
 import {
   ContainerOverrideUpdate,
@@ -179,7 +179,7 @@ registry.registerPath({
     'A `text/event-stream`. Lines starting with `:` are keep-alive comments.',
     '',
     'With `topics`, each event is named after its topic, carries `id: <seq>`, and its `data:` is that topic\'s payload:',
-    '`summary` → LiveSummary (every tick), `containers` → LiveContainers (a snapshot on connect, then diffs whose `baseSeq` chains them),',
+    '`summary` → LiveSummary (every tick), `problems` → LiveProblems (on connect, then on change), `containers` → LiveContainers (a snapshot on connect, then diffs whose `baseSeq` chains them),',
     '`host` → LiveHost (every tick), `storage` → LiveStorage (on connect, then on change), `network` → LiveNetwork (every tick),',
     '`routers` → LiveRouters (on connect, then on change). Every connect starts with a snapshot of each subscribed topic;',
     'a client that sees a containers diff with an unexpected `baseSeq` reconnects.',
@@ -200,7 +200,7 @@ registry.registerPath({
       description: 'Event stream. Each topic event\'s data is the matching Live* schema; legacy frames are FullDashboardState.',
       content: {
         'text/event-stream': {
-          schema: z.union([LiveSummary, LiveContainers, LiveHost, LiveStorage, LiveNetwork, LiveRouters, FullDashboardState]),
+          schema: z.union([LiveSummary, LiveProblems, LiveContainers, LiveHost, LiveStorage, LiveNetwork, LiveRouters, FullDashboardState]),
         },
       },
     },
@@ -684,6 +684,8 @@ export function buildOpenApiDocument(): Record<string, unknown> {
       description:
         'Guardian Core API v1. Reads are open; state-changing operations require a paired device token. `/api/*` is an alias of `/api/v1/*` for one minor version.',
       license: { name: 'MIT', identifier: 'MIT' },
+      // Read by scripts/check-breaking.ts and mirrored by GET /meta.
+      'x-api-level': API_LEVEL,
     },
     servers: [{ url: '/', description: 'The Guardian instance serving this document' }],
     tags: [

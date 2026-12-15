@@ -2001,6 +2001,24 @@
         ],
         "type": "object"
       },
+      "LiveProblems": {
+        "properties": {
+          "problems": {
+            "items": {
+              "$ref": "#/components/schemas/Problem"
+            },
+            "type": "array"
+          },
+          "seq": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "seq",
+          "problems"
+        ],
+        "type": "object"
+      },
       "LiveRouters": {
         "properties": {
           "router": {
@@ -4325,7 +4343,8 @@
       "name": "MIT"
     },
     "title": "Guardian API",
-    "version": "1.0.0"
+    "version": "1.0.0",
+    "x-api-level": 1
   },
   "openapi": "3.1.0",
   "paths": {
@@ -5406,7 +5425,7 @@
     },
     "/api/v1/live": {
       "get": {
-        "description": "A `text/event-stream`. Lines starting with `:` are keep-alive comments.\n\nWith `topics`, each event is named after its topic, carries `id: <seq>`, and its `data:` is that topic's payload:\n`summary` → LiveSummary (every tick), `containers` → LiveContainers (a snapshot on connect, then diffs whose `baseSeq` chains them),\n`host` → LiveHost (every tick), `storage` → LiveStorage (on connect, then on change), `network` → LiveNetwork (every tick),\n`routers` → LiveRouters (on connect, then on change). Every connect starts with a snapshot of each subscribed topic;\na client that sees a containers diff with an unexpected `baseSeq` reconnects.\n\nWithout `topics` (deprecated; kept for one minor version), each unnamed `data:` frame is a whole FullDashboardState.",
+        "description": "A `text/event-stream`. Lines starting with `:` are keep-alive comments.\n\nWith `topics`, each event is named after its topic, carries `id: <seq>`, and its `data:` is that topic's payload:\n`summary` → LiveSummary (every tick), `problems` → LiveProblems (on connect, then on change), `containers` → LiveContainers (a snapshot on connect, then diffs whose `baseSeq` chains them),\n`host` → LiveHost (every tick), `storage` → LiveStorage (on connect, then on change), `network` → LiveNetwork (every tick),\n`routers` → LiveRouters (on connect, then on change). Every connect starts with a snapshot of each subscribed topic;\na client that sees a containers diff with an unexpected `baseSeq` reconnects.\n\nWithout `topics` (deprecated; kept for one minor version), each unnamed `data:` frame is a whole FullDashboardState.",
         "operationId": "streamLive",
         "parameters": [
           {
@@ -5429,6 +5448,9 @@
                   "anyOf": [
                     {
                       "$ref": "#/components/schemas/LiveSummary"
+                    },
+                    {
+                      "$ref": "#/components/schemas/LiveProblems"
                     },
                     {
                       "$ref": "#/components/schemas/LiveContainersSnapshot"

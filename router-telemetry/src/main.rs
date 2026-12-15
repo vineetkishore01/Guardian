@@ -101,7 +101,7 @@ impl Config {
 }
 
 /* ------------------------------------------------------------------ *
- * Wire format (mirrored by server/src/types.ts RouterTelemetry)
+ * Wire format (mirrored by apps/core/src/types.ts RouterTelemetry)
  * ------------------------------------------------------------------ */
 
 #[derive(Serialize, Default)]

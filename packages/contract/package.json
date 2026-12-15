@@ -7,12 +7,14 @@
   "type": "module",
   "exports": {
     ".": "./src/index.ts",
-    "./openapi.json": "./openapi.json"
+    "./openapi.json": "./openapi.json",
+    "./test/strict": "./test/strict.ts"
   },
   "scripts": {
     "generate": "tsx scripts/generate.ts",
     "test": "tsx --test test/*.test.ts",
-    "typecheck": "tsc -p . --noEmit"
+    "typecheck": "tsc -p . --noEmit",
+    "check-breaking": "tsx scripts/check-breaking.ts"
   },
   "dependencies": {
     "@asteasolutions/zod-to-openapi": "^9.3.0",

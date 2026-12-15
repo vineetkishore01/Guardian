@@ -4,6 +4,8 @@ on:
   push:
     branches:
       - main
+    tags:
+      - 'v2.*'
     paths-ignore:
       - '**.md'
       - '.gitignore'
@@ -17,53 +19,57 @@ env:
   IMAGE_NAME: ${{ github.repository }}
 
 jobs:
-  # Typecheck and build before anything can be tagged `latest`. Previously the
-  # publish job was the only job, so a commit that failed to compile would still
-  # be built and pushed as the current release.
+  # Nothing is tagged or published unless every workspace typechecks, every
+  # test passes and the API contract is consistent.
   verify:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout repository
         uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
 
       - name: Set up Node
         uses: actions/setup-node@v7
         with:
           node-version: 22
+          cache: npm
 
-      # `npm ci` needs a lockfile; the root workspace has none, so fall back to
-      # `npm install` where it is absent.
-      - name: Install client dependencies
-        working-directory: client
+      - name: Install dependencies (all workspaces, one lockfile)
         run: npm ci --no-audit --no-fund
 
-      - name: Install server dependencies
-        working-directory: server
-        run: npm ci --no-audit --no-fund
+      # Includes the compile-time parity check between Core's types and the contract.
+      - name: Typecheck
+        run: npm run typecheck
 
-      - name: Typecheck client
-        working-directory: client
-        run: npx tsc --noEmit
+      # Contract fixtures, openapi.json freshness, and Core's own output parsed
+      # against the strict schemas.
+      - name: Test
+        run: npm test
 
-      - name: Typecheck server
-        working-directory: server
-        run: npx tsc --noEmit
+      - name: Web API types are generated from the current openapi.json
+        run: |
+          npm run generate:api -w @guardian/web
+          git diff --exit-code -- apps/web/src/api/schema.d.ts
 
-      - name: Build client
-        working-directory: client
-        run: npm run build
+      # A breaking API change must bump API_LEVEL.
+      - name: Contract diff against the base branch
+        if: github.event_name == 'pull_request'
+        run: |
+          git show "origin/${{ github.base_ref }}:packages/contract/openapi.json" > /tmp/base-openapi.json 2>/dev/null \
+            || { echo "Base branch has no openapi.json; nothing to compare."; exit 0; }
+          npm run check-breaking -w @guardian/contract -- /tmp/base-openapi.json
 
-      - name: Build server
-        working-directory: server
+      - name: Build
         run: npm run build
 
   build-and-push:
     needs: verify
-    # Never publish from a pull request; only main and manual dispatch.
+    # Never publish from a pull request; only main, v2.x tags and manual dispatch.
     if: github.event_name != 'pull_request'
     runs-on: ubuntu-latest
     permissions:
-      contents: read
+      contents: write
       packages: write
 
     steps:
@@ -83,6 +89,7 @@ jobs:
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
 
+      # main → latest + sha; v2.3.1 → 2.3.1, 2.3 and 2 (pin one of these in production).
       - name: Extract Docker metadata
         id: meta
         uses: docker/metadata-action@v6
@@ -90,6 +97,9 @@ jobs:
           images: ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}
           tags: |
             type=raw,value=latest,enable={{is_default_branch}}
+            type=semver,pattern={{version}}
+            type=semver,pattern={{major}}.{{minor}}
+            type=semver,pattern={{major}}
             type=sha,format=short
 
       - name: Build and push Docker image
@@ -103,3 +113,13 @@ jobs:
           labels: ${{ steps.meta.outputs.labels }}
           cache-from: type=gha
           cache-to: type=gha,mode=max
+
+      # Clients (the iOS app included) generate from this exact document.
+      - name: Attach openapi.json to the release
+        if: startsWith(github.ref, 'refs/tags/v')
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release view "${{ github.ref_name }}" >/dev/null 2>&1 \
+            || gh release create "${{ github.ref_name }}" --generate-notes
+          gh release upload "${{ github.ref_name }}" packages/contract/openapi.json --clobber

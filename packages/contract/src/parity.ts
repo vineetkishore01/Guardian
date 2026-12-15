@@ -12,7 +12,7 @@
  * Delete once Core imports its types from this package (Phase 4).
  */
 import type { z } from 'zod';
-import type * as S from '../../../server/src/types.js';
+import type * as S from '../../../apps/core/src/types.js';
 import type * as C from './index.js';
 
 type Assignable<From, To> = [From] extends [To] ? true : false;
@@ -81,4 +81,5 @@ export type ContractParity = [
   Parity<Mutual<typeof C.LiveStorage, S.LiveStorage>>,
   Parity<Mutual<typeof C.LiveNetwork, S.LiveNetwork>>,
   Parity<Mutual<typeof C.LiveRouters, S.LiveRouters>>,
+  Parity<Mutual<typeof C.LiveProblems, S.LiveProblems>>,
 ];
