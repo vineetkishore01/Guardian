@@ -9,6 +9,9 @@ import Foundation
 nonisolated struct ServerProfile: Codable, Equatable, Sendable {
     var name: String
     var baseURL: URL
+    /// `Meta.instanceId`: tells two servers apart and keys the device token.
+    /// Absent in profiles saved before API v1.
+    var instanceId: String?
 }
 
 /// Turns what people type into a base URL.

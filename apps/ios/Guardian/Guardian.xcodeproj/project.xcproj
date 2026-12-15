@@ -12,6 +12,7 @@
   },
   "files": [
     { "kind": "folder", "path": "Guardian", "target-membership": [ "Guardian" ] },
+    { "kind": "folder", "path": "Shared", "target-membership": [ "Guardian" ] },
     { "kind": "folder", "path": "GuardianTests", "target-membership": [ "GuardianTests" ] },
     { "kind": "folder", "path": "GuardianUITests", "target-membership": [ "GuardianUITests" ] },
     {
@@ -43,12 +44,12 @@
         "ENABLE_PREVIEWS": "YES",
         "GENERATE_INFOPLIST_FILE": "YES",
         "INFOPLIST_FILE": "Config/Guardian-Info.plist",
+        "INFOPLIST_KEY_CFBundleDisplayName": "Guardian",
+        "INFOPLIST_KEY_NSLocalNetworkUsageDescription": "Guardian connects to your Guardian server on your home network to show live telemetry.",
         "INFOPLIST_KEY_UIApplicationSceneManifest_Generation[sdk=iphoneos*]": "YES",
         "INFOPLIST_KEY_UIApplicationSceneManifest_Generation[sdk=iphonesimulator*]": "YES",
         "INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents[sdk=iphoneos*]": "YES",
         "INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents[sdk=iphonesimulator*]": "YES",
-        "INFOPLIST_KEY_CFBundleDisplayName": "Guardian",
-        "INFOPLIST_KEY_NSLocalNetworkUsageDescription": "Guardian connects to your Guardian server on your home network to show live telemetry.",
         "INFOPLIST_KEY_UILaunchScreen_Generation[sdk=iphoneos*]": "YES",
         "INFOPLIST_KEY_UILaunchScreen_Generation[sdk=iphonesimulator*]": "YES",
         "INFOPLIST_KEY_UIStatusBarStyle[sdk=iphoneos*]": "UIStatusBarStyleDefault",

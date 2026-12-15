@@ -11,10 +11,11 @@
     "./test/strict": "./test/strict.ts"
   },
   "scripts": {
-    "generate": "tsx scripts/generate.ts",
+    "generate": "tsx scripts/generate.ts && tsx scripts/generate-swift.ts",
     "test": "tsx --test test/*.test.ts",
     "typecheck": "tsc -p . --noEmit",
-    "check-breaking": "tsx scripts/check-breaking.ts"
+    "check-breaking": "tsx scripts/check-breaking.ts",
+    "generate:swift": "tsx scripts/generate-swift.ts"
   },
   "dependencies": {
     "@asteasolutions/zod-to-openapi": "^9.3.0",
