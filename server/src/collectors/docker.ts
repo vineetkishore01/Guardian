@@ -685,6 +685,7 @@ export async function fetchContainers(): Promise<ContainerItem[]> {
         health,
         created: c.Created,
         composeProject: c.Labels?.['com.docker.compose.project'],
+        alertsLabelOff: /^(off|false|0|no)$/i.test(c.Labels?.['guardian.alerts'] ?? '') || undefined,
         ports,
         cpuPercent: liveStat?.cpuPercent,
         cpuLimitCores: detail?.cpuLimitCores,

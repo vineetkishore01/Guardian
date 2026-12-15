@@ -198,6 +198,29 @@
         ],
         "type": "object"
       },
+      "ContainerAlertState": {
+        "properties": {
+          "muted": {
+            "type": "boolean"
+          },
+          "reason": {
+            "enum": [
+              "label",
+              "override",
+              "snooze",
+              "ephemeral"
+            ],
+            "type": "string"
+          },
+          "until": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "muted"
+        ],
+        "type": "object"
+      },
       "ContainerHealth": {
         "enum": [
           "healthy",
@@ -228,6 +251,12 @@
       },
       "ContainerItem": {
         "properties": {
+          "alerts": {
+            "$ref": "#/components/schemas/ContainerAlertState"
+          },
+          "alertsLabelOff": {
+            "type": "boolean"
+          },
           "blockReadBytesPerSec": {
             "type": "number"
           },
@@ -474,6 +503,9 @@
       },
       "ContainerOverride": {
         "properties": {
+          "alertsOff": {
+            "type": "boolean"
+          },
           "category": {
             "type": "string"
           },
@@ -502,6 +534,9 @@
             },
             "type": "array"
           },
+          "mutedUntil": {
+            "type": "number"
+          },
           "order": {
             "type": "number"
           },
@@ -513,6 +548,9 @@
       },
       "ContainerOverrideUpdate": {
         "properties": {
+          "alertsOff": {
+            "type": "boolean"
+          },
           "category": {
             "type": "string"
           },
@@ -542,6 +580,12 @@
           },
           "integrationConfig": {
             "$ref": "#/components/schemas/IntegrationConfigUpdate"
+          },
+          "mutedUntil": {
+            "type": [
+              "number",
+              "null"
+            ]
           },
           "order": {
             "type": "number"
@@ -781,6 +825,12 @@
           "defaultHostMode": {
             "$ref": "#/components/schemas/HostMode"
           },
+          "ephemeralProjectPatterns": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
           "lanIp": {
             "type": "string"
           },
@@ -823,6 +873,49 @@
         "required": [
           "host",
           "docker"
+        ],
+        "type": "object"
+      },
+      "Device": {
+        "properties": {
+          "createdAt": {
+            "type": "number"
+          },
+          "current": {
+            "type": "boolean"
+          },
+          "id": {
+            "type": "string"
+          },
+          "lastIp": {
+            "type": "string"
+          },
+          "lastSeenAt": {
+            "type": "number"
+          },
+          "name": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "createdAt",
+          "current"
+        ],
+        "type": "object"
+      },
+      "DevicesResponse": {
+        "properties": {
+          "devices": {
+            "items": {
+              "$ref": "#/components/schemas/Device"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "devices"
         ],
         "type": "object"
       },
@@ -1953,6 +2046,59 @@
         ],
         "type": "object"
       },
+      "PairRequest": {
+        "properties": {
+          "client": {
+            "enum": [
+              "web",
+              "native"
+            ],
+            "type": "string"
+          },
+          "code": {
+            "description": "Six digits, from the Guardian log or a paired device",
+            "example": "042917",
+            "type": "string"
+          },
+          "name": {
+            "description": "Shown in Devices, e.g. \"iPhone\"",
+            "type": "string"
+          }
+        },
+        "required": [
+          "code"
+        ],
+        "type": "object"
+      },
+      "PairResponse": {
+        "properties": {
+          "device": {
+            "$ref": "#/components/schemas/Device"
+          },
+          "token": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "device"
+        ],
+        "type": "object"
+      },
+      "PairingCode": {
+        "properties": {
+          "code": {
+            "type": "string"
+          },
+          "expiresAt": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "code",
+          "expiresAt"
+        ],
+        "type": "object"
+      },
       "PhysicalDisk": {
         "properties": {
           "crcErrors": {
@@ -2226,6 +2372,9 @@
       },
       "Problem": {
         "properties": {
+          "container": {
+            "type": "string"
+          },
           "detail": {
             "type": "string"
           },
@@ -2234,6 +2383,9 @@
           },
           "label": {
             "type": "string"
+          },
+          "muted": {
+            "type": "boolean"
           },
           "scope": {
             "enum": [
@@ -3261,6 +3413,24 @@
         ],
         "type": "object"
       },
+      "Session": {
+        "properties": {
+          "controlAuth": {
+            "type": "boolean"
+          },
+          "device": {
+            "$ref": "#/components/schemas/Device"
+          },
+          "paired": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "controlAuth",
+          "paired"
+        ],
+        "type": "object"
+      },
       "SettingsUpdateRequest": {
         "properties": {
           "alertCooldownMinutes": {
@@ -3298,6 +3468,12 @@
           },
           "defaultHostMode": {
             "$ref": "#/components/schemas/HostMode"
+          },
+          "ephemeralProjectPatterns": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
           },
           "lanIp": {
             "type": "string"
@@ -4340,6 +4516,118 @@
         ]
       }
     },
+    "/api/v1/devices": {
+      "get": {
+        "operationId": "listDevices",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DevicesResponse"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Missing or invalid device token"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Unexpected server error"
+          }
+        },
+        "security": [
+          {
+            "deviceToken": []
+          }
+        ],
+        "summary": "Paired devices",
+        "tags": [
+          "pairing"
+        ]
+      }
+    },
+    "/api/v1/devices/{id}": {
+      "delete": {
+        "operationId": "revokeDevice",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OkResponse"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Missing or invalid device token"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "No such device"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Unexpected server error"
+          }
+        },
+        "security": [
+          {
+            "deviceToken": []
+          }
+        ],
+        "summary": "Revoke a paired device (`current` revokes the caller)",
+        "tags": [
+          "pairing"
+        ]
+      }
+    },
     "/api/v1/disks/smart": {
       "get": {
         "operationId": "getSmartDisks",
@@ -4858,6 +5146,187 @@
         ]
       }
     },
+    "/api/v1/pair": {
+      "post": {
+        "description": "Codes are six digits, valid 10 minutes and single-use. Limited to 5 attempts per minute per IP; a code is invalidated after 10 failures. With `client: \"web\"` the token is set as an httpOnly cookie and omitted from the body.",
+        "operationId": "pair",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PairRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PairResponse"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Malformed code"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Wrong or expired code"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Control auth is off; nothing to pair"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Too many attempts"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Unexpected server error"
+          }
+        },
+        "summary": "Exchange a one-time pairing code for a device token",
+        "tags": [
+          "pairing"
+        ]
+      }
+    },
+    "/api/v1/pair/new-code": {
+      "post": {
+        "description": "The code is never returned; read it with `docker logs guardian`. Rate-limited like `/pair`.",
+        "operationId": "requestPairingCode",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OkResponse"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Too many attempts"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Unexpected server error"
+          }
+        },
+        "summary": "Print a fresh pairing code to the Guardian log",
+        "tags": [
+          "pairing"
+        ]
+      }
+    },
+    "/api/v1/pairing-code": {
+      "post": {
+        "description": "Shown as a QR code: `guardian://pair?url=<server url>&code=<code>`.",
+        "operationId": "createPairingCode",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PairingCode"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Missing or invalid device token"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Control auth is off; nothing to pair"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Unexpected server error"
+          }
+        },
+        "security": [
+          {
+            "deviceToken": []
+          }
+        ],
+        "summary": "Mint a one-time code to pair another device",
+        "tags": [
+          "pairing"
+        ]
+      }
+    },
     "/api/v1/power": {
       "get": {
         "operationId": "getPowerCapability",
@@ -5363,6 +5832,37 @@
         ]
       }
     },
+    "/api/v1/session": {
+      "get": {
+        "operationId": "getSession",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Session"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Unexpected server error"
+          }
+        },
+        "summary": "Whether controls need pairing, and whether this caller is paired",
+        "tags": [
+          "pairing"
+        ]
+      }
+    },
     "/api/v1/speedtest/history": {
       "get": {
         "operationId": "getSpeedtestHistory",
@@ -5512,6 +6012,9 @@
   "tags": [
     {
       "name": "system"
+    },
+    {
+      "name": "pairing"
     },
     {
       "name": "state"

@@ -12,6 +12,10 @@ export const Problem = z
     scope: z.enum(['host', 'disk', 'container', 'probe']),
     label: z.string(),
     detail: z.string(),
+    /** The container this problem is about, when it is about one. */
+    container: z.string().optional(),
+    /** Shown but never alerted, and left out of the verdict (alerts off, snoozed or ephemeral). */
+    muted: z.boolean().optional(),
   })
   .openapi('Problem');
 export type Problem = z.infer<typeof Problem>;

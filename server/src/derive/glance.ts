@@ -1,4 +1,5 @@
 import { formatBytes } from '../format.js';
+import { activeProblems } from './alerts.js';
 import {
   ContainerItem,
   DiskMount,
@@ -223,7 +224,9 @@ export function buildVerdict(input: VerdictInput): Verdict {
     return { level: 'sample', lead, body, text: `${lead}: ${body}` };
   }
 
-  const faults = [...(problems ?? [])].sort((a, b) =>
+  // Muted problems (silenced or ephemeral containers) stay listed but never
+  // colour the verdict; otherwise a snoozed container would hold it at amber.
+  const faults = activeProblems(problems).sort((a, b) =>
     a.severity === b.severity ? 0 : a.severity === 'crit' ? -1 : 1
   );
   const hasCrit = faults.some((p) => p.severity === 'crit');

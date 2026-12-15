@@ -15,7 +15,7 @@ import type { ZodType } from 'zod';
 import { z } from './zod.js';
 import { ApiError, OkResponse } from './errors.js';
 import { FullDashboardState } from './state.js';
-import { Meta, HealthResponse } from './meta.js';
+import { Meta, HealthResponse, Session, PairRequest, PairResponse, PairingCode, DevicesResponse } from './meta.js';
 import {
   ContainerOverrideUpdate,
   CustomAppUpsertRequest,
@@ -83,12 +83,16 @@ interface RouteSpec {
   responseDescription?: string;
   /** Extra non-2xx statuses beyond 500 (and 401 for secured routes). */
   errors?: Record<number, string>;
+  /** A write that needs no device token (pairing itself). */
+  open?: boolean;
+  /** A read that needs a device token. */
+  secured?: boolean;
 }
 
 const STATE_CHANGING: ReadonlySet<Method> = new Set(['post', 'delete']);
 
 function route(spec: RouteSpec): void {
-  const secured = STATE_CHANGING.has(spec.method);
+  const secured = spec.secured ?? (STATE_CHANGING.has(spec.method) && !spec.open);
   const responses: RouteConfig['responses'] = {
     200: {
       description: spec.responseDescription ?? 'OK',
@@ -177,6 +181,81 @@ registry.registerPath({
       content: { 'text/event-stream': { schema: FullDashboardState } },
     },
   },
+});
+
+/* ------------------------------ Pairing ----------------------------- */
+
+route({
+  method: 'get',
+  path: '/session',
+  operationId: 'getSession',
+  tag: 'pairing',
+  summary: 'Whether controls need pairing, and whether this caller is paired',
+  response: Session,
+});
+
+route({
+  method: 'post',
+  path: '/pair',
+  operationId: 'pair',
+  tag: 'pairing',
+  summary: 'Exchange a one-time pairing code for a device token',
+  description:
+    'Codes are six digits, valid 10 minutes and single-use. Limited to 5 attempts per minute per IP; a code is invalidated after 10 failures. With `client: "web"` the token is set as an httpOnly cookie and omitted from the body.',
+  open: true,
+  body: PairRequest,
+  response: PairResponse,
+  errors: {
+    400: 'Malformed code',
+    401: 'Wrong or expired code',
+    409: 'Control auth is off; nothing to pair',
+    429: 'Too many attempts',
+  },
+});
+
+route({
+  method: 'post',
+  path: '/pair/new-code',
+  operationId: 'requestPairingCode',
+  tag: 'pairing',
+  summary: 'Print a fresh pairing code to the Guardian log',
+  description: 'The code is never returned; read it with `docker logs guardian`. Rate-limited like `/pair`.',
+  open: true,
+  response: OkResponse,
+  errors: { 429: 'Too many attempts' },
+});
+
+route({
+  method: 'post',
+  path: '/pairing-code',
+  operationId: 'createPairingCode',
+  tag: 'pairing',
+  summary: 'Mint a one-time code to pair another device',
+  description: 'Shown as a QR code: `guardian://pair?url=<server url>&code=<code>`.',
+  response: PairingCode,
+  errors: { 409: 'Control auth is off; nothing to pair' },
+});
+
+route({
+  method: 'get',
+  path: '/devices',
+  operationId: 'listDevices',
+  tag: 'pairing',
+  summary: 'Paired devices',
+  secured: true,
+  response: DevicesResponse,
+  errors: { 401: 'Missing or invalid device token' },
+});
+
+route({
+  method: 'delete',
+  path: '/devices/{id}',
+  operationId: 'revokeDevice',
+  tag: 'pairing',
+  summary: 'Revoke a paired device (`current` revokes the caller)',
+  params: idParam,
+  response: OkResponse,
+  errors: { 404: 'No such device' },
 });
 
 /* ------------------------------ Config ------------------------------ */
@@ -554,6 +633,7 @@ export function buildOpenApiDocument(): Record<string, unknown> {
     servers: [{ url: '/', description: 'The Guardian instance serving this document' }],
     tags: [
       { name: 'system' },
+      { name: 'pairing' },
       { name: 'state' },
       { name: 'config' },
       { name: 'containers' },

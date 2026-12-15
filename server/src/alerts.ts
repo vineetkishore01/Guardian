@@ -79,6 +79,17 @@ export function diffProblems(
 
   for (const problem of problems) {
     seen.add(problem.id);
+
+    /*
+     * Muted (alerts off, snoozed, ephemeral project): never raised, and dropped
+     * from tracking without a "resolved" message, because muting a container
+     * does not mean its problem went away. Unmuting it later raises afresh.
+     */
+    if (problem.muted) {
+      active.delete(problem.id);
+      continue;
+    }
+
     const existing = active.get(problem.id);
 
     if (!existing) {

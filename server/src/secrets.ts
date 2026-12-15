@@ -22,8 +22,21 @@ function getSecretsPath(): string {
   return LOCAL_SECRETS_FILE;
 }
 
+/** A paired device. Only the SHA-256 of its token is stored. */
+export interface DeviceRecord {
+  id: string;
+  name: string;
+  tokenHash: string;
+  createdAt: number;
+  lastSeenAt?: number;
+  lastIp?: string;
+}
+
 interface SecretsStore {
   routerPasswords: Record<string, string>; // routerId -> encrypted or raw string
+  /** Stable random id for this install, served by /meta. */
+  instanceId?: string;
+  devices?: DeviceRecord[];
 }
 
 let cachedSecrets: SecretsStore | null = null;
@@ -85,4 +98,25 @@ export function deleteRouterPassword(routerId: string): void {
 export function hasRouterPassword(routerId: string): boolean {
   const secrets = loadSecrets();
   return Boolean(secrets.routerPasswords[routerId]);
+}
+
+/** This install's stable id, created on first use. */
+export function getInstanceId(): string {
+  const secrets = loadSecrets();
+  if (!secrets.instanceId) {
+    secrets.instanceId = crypto.randomUUID();
+    saveSecrets(secrets);
+  }
+  return secrets.instanceId;
+}
+
+export function listDevices(): DeviceRecord[] {
+  return [...(loadSecrets().devices ?? [])];
+}
+
+/** Replaces the device list. `persist: false` updates memory only (last-seen bookkeeping). */
+export function saveDevices(devices: DeviceRecord[], persist = true): void {
+  const secrets = loadSecrets();
+  secrets.devices = devices;
+  if (persist) saveSecrets(secrets);
 }

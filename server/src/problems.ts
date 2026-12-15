@@ -49,9 +49,10 @@ export function deriveProblems(state: FullDashboardState): Problem[] {
     severity: Severity,
     scope: Problem['scope'],
     label: string,
-    detail: string
+    detail: string,
+    container?: string
   ) => {
-    problems.push({ id, severity, scope, label, detail });
+    problems.push({ id, severity, scope, label, detail, ...(container ? { container } : {}) });
   };
 
   const host = state.host;
@@ -259,7 +260,7 @@ export function deriveProblems(state: FullDashboardState): Problem[] {
     const name = c.displayName || c.name;
 
     if (c.oomKilled) {
-      push(`container:${c.name}:oom`, 'crit', 'container', `${name} OOM killed`, 'The kernel killed it for exceeding its memory limit.');
+      push(`container:${c.name}:oom`, 'crit', 'container', `${name} OOM killed`, 'The kernel killed it for exceeding its memory limit.', c.name);
     }
     if (c.health === 'unhealthy') {
       const last = c.healthLog?.[c.healthLog.length - 1];
@@ -268,14 +269,15 @@ export function deriveProblems(state: FullDashboardState): Problem[] {
         'crit',
         'container',
         `${name} unhealthy`,
-        last?.output ? `Healthcheck failing: ${last.output.slice(0, 160)}` : 'Healthcheck is failing.'
+        last?.output ? `Healthcheck failing: ${last.output.slice(0, 160)}` : 'Healthcheck is failing.',
+        c.name
       );
     }
     if (c.state === 'restarting') {
-      push(`container:${c.name}:restarting`, 'crit', 'container', `${name} restarting`, 'Container is restarting now.');
+      push(`container:${c.name}:restarting`, 'crit', 'container', `${name} restarting`, 'Container is restarting now.', c.name);
     }
     if (c.state === 'dead') {
-      push(`container:${c.name}:dead`, 'crit', 'container', `${name} dead`, 'Container is in a dead state.');
+      push(`container:${c.name}:dead`, 'crit', 'container', `${name} dead`, 'Container is in a dead state.', c.name);
     }
     if (c.state === 'exited' && (c.exitCode ?? 0) !== 0) {
       push(
@@ -283,7 +285,8 @@ export function deriveProblems(state: FullDashboardState): Problem[] {
         'warn',
         'container',
         `${name} exited ${c.exitCode}`,
-        c.stateError || `Exited with code ${c.exitCode}.`
+        c.stateError || `Exited with code ${c.exitCode}.`,
+        c.name
       );
     }
     if (c.cpuThrottlingNow) {
@@ -294,7 +297,8 @@ export function deriveProblems(state: FullDashboardState): Problem[] {
         `${name} CPU throttled`,
         c.cpuLimitCores
           ? `Held at its ${c.cpuLimitCores} CPU cap.`
-          : 'Being throttled against its CPU quota.'
+          : 'Being throttled against its CPU quota.',
+        c.name
       );
     }
     if (
@@ -309,7 +313,8 @@ export function deriveProblems(state: FullDashboardState): Problem[] {
         'warn',
         'container',
         `${name} ${pct(share)} of memory cap`,
-        `Using ${formatBytes(c.memoryBytes)} of its ${formatBytes(c.memoryLimitBytes)} limit.`
+        `Using ${formatBytes(c.memoryBytes)} of its ${formatBytes(c.memoryLimitBytes)} limit.`,
+        c.name
       );
     }
   }
@@ -323,13 +328,13 @@ export function deriveProblems(state: FullDashboardState): Problem[] {
    * useful than trying to re-rank them.
    */
   for (const svc of state.serviceHealth ?? []) {
+    const container = (state.containers ?? []).find(
+      (c) =>
+        c.name.toLowerCase() === svc.name.toLowerCase() ||
+        c.displayName?.toLowerCase() === svc.name.toLowerCase() ||
+        c.name.toLowerCase().includes(svc.service)
+    );
     if (svc.unreachable) {
-      const container = (state.containers ?? []).find(
-        (c) =>
-          c.name.toLowerCase() === svc.name.toLowerCase() ||
-          c.displayName?.toLowerCase() === svc.name.toLowerCase() ||
-          c.name.toLowerCase().includes(svc.service)
-      );
       // When containers have host ports stripped or rely on internal Docker health,
       // trust Docker health metrics and do not flag an issue if the container is healthy or running.
       if (container && (container.health === 'healthy' || container.state === 'running')) {
@@ -341,7 +346,8 @@ export function deriveProblems(state: FullDashboardState): Problem[] {
         'warn',
         'container',
         `${svc.name} API unreachable`,
-        `Could not query the ${svc.service} API: ${svc.unreachable}`
+        `Could not query the ${svc.service} API: ${svc.unreachable}`,
+        container?.name
       );
       continue;
     }
@@ -352,7 +358,8 @@ export function deriveProblems(state: FullDashboardState): Problem[] {
         issue.type === 'error' ? 'crit' : 'warn',
         'container',
         `${svc.name}: ${issue.source}`,
-        issue.message
+        issue.message,
+        container?.name
       );
     }
 
@@ -368,7 +375,8 @@ export function deriveProblems(state: FullDashboardState): Problem[] {
         'warn',
         'container',
         `${svc.name}: ${svc.recentFailures} failures`,
-        `${svc.recentFailures} failed operations in the last ${svc.failureWindowHours}h.`
+        `${svc.recentFailures} failed operations in the last ${svc.failureWindowHours}h.`,
+        container?.name
       );
     }
   }
@@ -398,6 +406,7 @@ export function deriveProblems(state: FullDashboardState): Problem[] {
       id: `logs:${signal.containerName}`,
       severity: signal.errorsPerMin >= 10 ? 'crit' : 'warn',
       scope: 'container',
+      container: signal.containerName,
       label: `${signal.name} logging errors`,
       detail: signal.sample
         ? `${signal.errorsPerMin}/min for ${signal.consecutiveScans} scans: ${signal.sample}`

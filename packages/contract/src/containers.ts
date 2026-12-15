@@ -72,6 +72,18 @@ export const ContainerIssue = z
   .openapi('ContainerIssue');
 export type ContainerIssue = z.infer<typeof ContainerIssue>;
 
+/** Whether and why a container's alerts are silenced. Derived in Core. */
+export const ContainerAlertState = z
+  .object({
+    muted: z.boolean(),
+    /** `label`: `guardian.alerts=off`; `override`: turned off in Guardian; `snooze`: until `until`; `ephemeral`: matches an ephemeral project pattern. */
+    reason: z.enum(['label', 'override', 'snooze', 'ephemeral']).optional(),
+    /** Epoch ms when a snooze ends. */
+    until: z.number().optional(),
+  })
+  .openapi('ContainerAlertState');
+export type ContainerAlertState = z.infer<typeof ContainerAlertState>;
+
 export const ContainerState = z
   .enum(['running', 'exited', 'restarting', 'paused', 'dead', 'created'])
   .openapi('ContainerState');
@@ -114,6 +126,10 @@ export const ContainerItem = z
     /** e.g. "bridge", "host", or "container:<parent>" for a shared namespace. */
     networkMode: z.string().optional(),
     networkParent: z.string().optional(),
+    /** The container carries the `guardian.alerts=off` label. */
+    alertsLabelOff: z.boolean().optional(),
+    /** Derived in Core: whether and why this container's alerts are silenced. */
+    alerts: ContainerAlertState.optional(),
     displayName: z.string().optional(),
     iconUrl: z.string().optional(),
     customUrl: z.string().optional(),
@@ -166,6 +182,10 @@ export const ContainerOverride = z
     integration: z.string().optional(),
     integrationConfig: IntegrationConfig.optional(),
     integrationSecretsSet,
+    /** Never alert on this container. */
+    alertsOff: z.boolean().optional(),
+    /** Epoch ms; alerts are snoozed until then. */
+    mutedUntil: z.number().optional(),
   })
   .openapi('ContainerOverride');
 
@@ -181,6 +201,10 @@ export const ContainerOverrideUpdate = z
     order: z.number().optional(),
     integration: z.string().nullable().optional(),
     integrationConfig: IntegrationConfigUpdate.optional(),
+    /** Never alert on this container. */
+    alertsOff: z.boolean().optional(),
+    /** Snooze alerts until this epoch ms (capped at 30 days ahead); `null` or `0` ends a snooze. */
+    mutedUntil: z.number().nullable().optional(),
   })
   .openapi('ContainerOverrideUpdate');
 

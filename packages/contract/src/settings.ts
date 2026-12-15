@@ -22,6 +22,8 @@ export const DashboardSettings = z
     alertMinSeverity: AlertMinSeverity.optional(),
     /** How long before an unresolved problem is mentioned again. */
     alertCooldownMinutes: z.number().optional(),
+    /** Compose project globs (`*` wildcard) whose containers are shown but never alert, e.g. `cms-pr*`. */
+    ephemeralProjectPatterns: z.array(z.string()).optional(),
     alertTelegramConfigured: z.boolean().optional(),
     alertWhatsappConfigured: z.boolean().optional(),
   })
@@ -44,6 +46,8 @@ export const SettingsUpdateRequest = z
     alertMinSeverity: AlertMinSeverity.optional(),
     /** Clamped to 1..1440 by the server. */
     alertCooldownMinutes: z.number().optional(),
+    /** Replaces the whole list. At most 20 globs of `[A-Za-z0-9_.*-]`. */
+    ephemeralProjectPatterns: z.array(z.string()).optional(),
     alertTelegramBotToken: z.string().nullable().optional(),
     alertTelegramChatId: z.string().nullable().optional(),
     /** WhatsApp via CallMeBot. Number includes the country code. */

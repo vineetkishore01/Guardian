@@ -12,6 +12,7 @@ import {
   SECRET_KEY_PATTERN,
   WRITE_ONLY_SETTINGS_KEYS,
 } from './types.js';
+import { MAX_SNOOZE_MS } from './derive/alerts.js';
 import { logger } from './logger.js';
 
 const DATA_DIR = process.env.DATA_DIR || '/data';
@@ -398,6 +399,24 @@ function cleanIntegrationConfig(value: unknown): IntegrationConfigInput | undefi
   return out;
 }
 
+/** A snooze end time in epoch ms, capped at MAX_SNOOZE_MS from now. Past times are dropped. */
+function cleanSnooze(value: unknown): number | undefined {
+  if (typeof value !== 'number' || !Number.isFinite(value)) return undefined;
+  const now = Date.now();
+  if (value <= now) return undefined;
+  return Math.min(Math.round(value), now + MAX_SNOOZE_MS);
+}
+
+/** Compose-project globs: at most 20, each at most 64 characters of `[\w.*-]`. */
+function cleanPatterns(value: unknown): string[] | undefined {
+  if (!Array.isArray(value)) return undefined;
+  const out = value
+    .filter((v): v is string => typeof v === 'string')
+    .map((v) => v.trim().slice(0, 64))
+    .filter((v) => /^[\w.*-]+$/.test(v));
+  return [...new Set(out)].slice(0, 20);
+}
+
 export function sanitizeContainerOverride(body: unknown): ContainerOverridePatch | null {
   if (!body || typeof body !== 'object') return null;
   const b = body as Record<string, unknown>;
@@ -412,12 +431,15 @@ export function sanitizeContainerOverride(body: unknown): ContainerOverridePatch
     order: typeof b.order === 'number' && Number.isFinite(b.order) ? b.order : undefined,
     integration: cleanString(b.integration, 60),
     integrationConfig: cleanIntegrationConfig(b.integrationConfig),
+    alertsOff: cleanBool(b.alertsOff),
+    mutedUntil: cleanSnooze(b.mutedUntil),
   });
 
   // An explicitly cleared field should erase the override, not be ignored.
   if (b.iconUrl === '' || b.iconUrl === null) patch.iconUrl = undefined;
   if (b.customUrl === '' || b.customUrl === null) patch.customUrl = undefined;
   if (b.integration === '' || b.integration === null) patch.integration = undefined;
+  if (b.mutedUntil === null || b.mutedUntil === 0) patch.mutedUntil = undefined;
 
   return patch;
 }
@@ -486,6 +508,7 @@ export function sanitizeSettings(body: unknown): SettingsPatch | null {
       b.alertMinSeverity === 'crit' || b.alertMinSeverity === 'warn'
         ? (b.alertMinSeverity as 'crit' | 'warn')
         : undefined,
+    ephemeralProjectPatterns: cleanPatterns(b.ephemeralProjectPatterns),
     alertCooldownMinutes: Number.isFinite(Number(b.alertCooldownMinutes))
       ? Math.min(1440, Math.max(1, Math.round(Number(b.alertCooldownMinutes))))
       : undefined,

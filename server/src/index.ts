@@ -38,6 +38,7 @@ import { telemetryHistory, METRIC_KEYS } from './history.js';
 import { diskTrends } from './disktrend.js';
 import { deriveProblems } from './problems.js';
 import { annotateContainers, deriveGlance } from './derive/glance.js';
+import { applyAlertMutes, containerAlertState } from './derive/alerts.js';
 import { processProblems } from './alerts.js';
 import { logger, installCrashHandlers } from './logger.js';
 import { getPowerCapability, executePowerAction, PowerError } from './power.js';
@@ -57,6 +58,23 @@ import {
 import { globalHistory } from './ringbuffer.js';
 import { redactState, redactConfig, redactRouterConfig } from './redact.js';
 import { corsOptionsDelegate, rejectForeignWrites } from './origin.js';
+import { sendError, HttpError } from './http.js';
+import { buildMeta } from './meta.js';
+import {
+  announcePairingCode,
+  clearDeviceCookie,
+  currentPairingCode,
+  isControlAuthEnabled,
+  pairDevice,
+  publicDevice,
+  requestNewCode,
+  requireDevice,
+  requireDeviceForWrites,
+  revokeDevice,
+  setDeviceCookie,
+  deviceForRequest,
+} from './auth.js';
+import { listDevices } from './secrets.js';
 import {
   FullDashboardState,
   ContainerItem,
@@ -85,6 +103,9 @@ app.use(rejectForeignWrites);
 // res.flush() so each frame still leaves immediately.
 app.use(compression());
 app.use(express.json({ limit: '256kb' }));
+
+/** Every API route, mounted at /api/v1 and (as an alias) /api. */
+const api = express.Router();
 
 const sseClients = new Set<Response>();
 
@@ -145,6 +166,7 @@ async function sampleTelemetry(): Promise<FullDashboardState> {
       order: userMeta.order,
       integration: userMeta.integration,
       integrationConfig: userMeta.integrationConfig,
+      alerts: containerAlertState(c, userMeta, config.settings, Date.now()),
     };
 
     // Attach in-card widget if available
@@ -243,7 +265,7 @@ async function sampleTelemetry(): Promise<FullDashboardState> {
    * the on-screen "needs attention" strip and the outbound webhook, so the two
    * can never disagree about what counts as a problem.
    */
-  state.problems = deriveProblems(state);
+  state.problems = applyAlertMutes(deriveProblems(state), state.containers);
 
   // Core owns the judgement (per-container issues, verdict, summaries) and
   // ships it as data, so the web and native clients cannot disagree. The
@@ -317,7 +339,68 @@ function scheduleSampling(): void {
 
 /* ----------------------------- API ----------------------------- */
 
-app.get('/api/health', (_req: Request, res: Response) => {
+// Reads are open; every write needs a paired device (see auth.ts).
+api.use(requireDeviceForWrites);
+
+api.get('/meta', (_req: Request, res: Response) => {
+  res.json(buildMeta(latestState));
+});
+
+/* ------------------------------ Pairing ------------------------------ */
+
+api.get('/session', (req: Request, res: Response) => {
+  const device = isControlAuthEnabled() ? deviceForRequest(req) : undefined;
+  res.json({
+    controlAuth: isControlAuthEnabled(),
+    paired: !isControlAuthEnabled() || device !== undefined,
+    ...(device ? { device: publicDevice(device, device.id) } : {}),
+  });
+});
+
+api.post('/pair', (req: Request, res: Response) => {
+  if (!isControlAuthEnabled()) {
+    return sendError(res, 409, 'Control auth is off on this server; no pairing is needed.', 'conflict');
+  }
+  const result = pairDevice(req.body?.code, req.body?.name, req.ip || 'unknown');
+  if (!result.ok) return sendError(res, result.status, result.message);
+
+  // Browsers get an httpOnly cookie and never see the token; native apps keep it in the Keychain.
+  if (req.body?.client === 'web') {
+    setDeviceCookie(res, result.token, req.secure);
+    return res.json({ device: publicDevice(result.device, result.device.id) });
+  }
+  return res.json({ token: result.token, device: publicDevice(result.device, result.device.id) });
+});
+
+api.post('/pair/new-code', (req: Request, res: Response) => {
+  if (!requestNewCode(req.ip || 'unknown')) {
+    return sendError(res, 429, 'Too many attempts. Wait a minute and try again.');
+  }
+  return res.json({ ok: true });
+});
+
+/** A paired device mints a code for another one (the web UI renders it as a QR code). */
+api.post('/pairing-code', (_req: Request, res: Response) => {
+  if (!isControlAuthEnabled()) {
+    return sendError(res, 409, 'Control auth is off on this server; no pairing is needed.', 'conflict');
+  }
+  const { code, expiresAt } = currentPairingCode();
+  return res.json({ code, expiresAt });
+});
+
+api.get('/devices', requireDevice, (req: Request, res: Response) => {
+  res.json({ devices: listDevices().map((d) => publicDevice(d, req.device?.id)) });
+});
+
+api.delete('/devices/:id', (req: Request, res: Response) => {
+  const raw = String(req.params.id);
+  const id = raw === 'current' ? req.device?.id : raw;
+  if (!id || !revokeDevice(id)) return sendError(res, 404, 'No such device');
+  if (id === req.device?.id) clearDeviceCookie(res);
+  return res.json({ ok: true });
+});
+
+api.get('/health', (_req: Request, res: Response) => {
   res.json({
     ok: true,
     uptimeSeconds: Math.round(process.uptime()),
@@ -339,28 +422,28 @@ function isPrivateIp(ip: string): boolean {
   return false;
 }
 
-app.get('/api/router', (_req: Request, res: Response) => {
+api.get('/router', (_req: Request, res: Response) => {
   const primary = routerFleetManager.getPrimaryRouterTelemetry();
   res.json(primary || { status: 'offline', endpoint: '', fetchedAt: null, data: null });
 });
 
-app.get('/api/routers', (_req: Request, res: Response) => {
+api.get('/routers', (_req: Request, res: Response) => {
   res.json({
     fleet: routerFleetManager.getFleetTelemetry(),
     configs: routerFleetManager.getRouterConfigs().map(redactRouterConfig),
   });
 });
 
-app.post('/api/routers/probe', async (req: Request, res: Response) => {
+api.post('/routers/probe', async (req: Request, res: Response) => {
   try {
     const { host, port, ssl, username, password, role } = req.body || {};
     if (!host || typeof host !== 'string') {
-      res.status(400).json({ ok: false, error: 'Host IP is required' });
+      sendError(res, 400, 'Host IP is required');
       return;
     }
     const cleanHost = host.trim();
     if (!isPrivateIp(cleanHost)) {
-      res.status(400).json({ ok: false, error: 'Only local LAN IPv4 addresses are permitted for router probes' });
+      sendError(res, 400, 'Only local LAN IPv4 addresses are permitted for router probes');
       return;
     }
     const probeResult = await routerFleetManager.testConnection({
@@ -373,19 +456,19 @@ app.post('/api/routers/probe', async (req: Request, res: Response) => {
     });
     res.json(probeResult);
   } catch (err) {
-    res.status(500).json({ ok: false, error: (err as Error).message });
+    sendError(res, 500, (err as Error).message);
   }
 });
 
-app.post('/api/routers', (req: Request, res: Response) => {
+api.post('/routers', (req: Request, res: Response) => {
   try {
     const sanitized = sanitizeRouterConfig(req.body);
     if (!sanitized) {
-      res.status(400).json({ error: 'Invalid router configuration payload' });
+      sendError(res, 400, 'Invalid router configuration payload');
       return;
     }
     if (!isPrivateIp(sanitized.host)) {
-      res.status(400).json({ error: 'Only local LAN IPv4 addresses are permitted' });
+      sendError(res, 400, 'Only local LAN IPv4 addresses are permitted');
       return;
     }
     // Same write semantics as every other secret: absent or "" keeps, null clears.
@@ -399,16 +482,16 @@ app.post('/api/routers', (req: Request, res: Response) => {
       configs: routerFleetManager.getRouterConfigs().map(redactRouterConfig),
     });
   } catch (err) {
-    res.status(500).json({ error: (err as Error).message });
+    sendError(res, 500, (err as Error).message);
   }
 });
 
-app.delete('/api/routers/:id', (req: Request, res: Response) => {
+api.delete('/routers/:id', (req: Request, res: Response) => {
   try {
     const rawId = req.params.id;
     const id = Array.isArray(rawId) ? rawId[0] : rawId;
     if (!id || typeof id !== 'string') {
-      res.status(400).json({ error: 'Router ID is required' });
+      sendError(res, 400, 'Router ID is required');
       return;
     }
     routerFleetManager.deleteRouter(id);
@@ -417,11 +500,11 @@ app.delete('/api/routers/:id', (req: Request, res: Response) => {
       configs: routerFleetManager.getRouterConfigs().map(redactRouterConfig),
     });
   } catch (err) {
-    res.status(500).json({ error: (err as Error).message });
+    sendError(res, 500, (err as Error).message);
   }
 });
 
-app.get('/api/status', async (_req: Request, res: Response, next: NextFunction) => {
+api.get('/status', async (_req: Request, res: Response, next: NextFunction) => {
   try {
     res.json(redactState(await getState()));
   } catch (err) {
@@ -429,7 +512,7 @@ app.get('/api/status', async (_req: Request, res: Response, next: NextFunction) 
   }
 });
 
-app.get('/api/live', async (req: Request, res: Response) => {
+api.get('/live', async (req: Request, res: Response) => {
   res.setHeader('Content-Type', 'text/event-stream');
   // No `no-transform`: the compression middleware honours it and would leave
   // the stream, the largest payload Guardian sends, uncompressed.
@@ -466,13 +549,13 @@ app.get('/api/live', async (req: Request, res: Response) => {
   res.on('error', cleanup);
 });
 
-app.get('/api/config', (_req: Request, res: Response) => {
+api.get('/config', (_req: Request, res: Response) => {
   res.json(redactConfig(loadUserConfig()));
 });
 
-app.post('/api/config/settings', (req: Request, res: Response) => {
+api.post('/config/settings', (req: Request, res: Response) => {
   const patch = sanitizeSettings(req.body);
-  if (!patch) return res.status(400).json({ error: 'Invalid settings payload' });
+  if (!patch) return sendError(res, 400, 'Invalid settings payload');
 
   const updated = updateSettings(patch);
   // A changed interval must take effect without a restart.
@@ -480,27 +563,27 @@ app.post('/api/config/settings', (req: Request, res: Response) => {
   return res.json(redactConfig(updated));
 });
 
-app.post('/api/containers/:name/custom', (req: Request, res: Response) => {
+api.post('/containers/:name/custom', (req: Request, res: Response) => {
   const name = String(req.params.name);
   const patch = sanitizeContainerOverride(req.body);
-  if (!patch) return res.status(400).json({ error: 'Invalid container override payload' });
+  if (!patch) return sendError(res, 400, 'Invalid container override payload');
 
   return res.json(redactConfig(updateContainerConfig(name, patch)));
 });
 
-app.post('/api/custom-apps', (req: Request, res: Response) => {
+api.post('/custom-apps', (req: Request, res: Response) => {
   const bookmark = sanitizeCustomApp(req.body);
   if (!bookmark) {
-    return res.status(400).json({ error: 'A bookmark requires a name and a url' });
+    return sendError(res, 400, 'A bookmark requires a name and a url');
   }
   return res.json(redactConfig(addOrUpdateCustomApp(bookmark)));
 });
 
-app.delete('/api/custom-apps/:id', (req: Request, res: Response) => {
+api.delete('/custom-apps/:id', (req: Request, res: Response) => {
   return res.json(redactConfig(deleteCustomApp(String(req.params.id))));
 });
 
-app.post('/api/docker/prune', async (req: Request, res: Response, next: NextFunction) => {
+api.post('/docker/prune', async (req: Request, res: Response, next: NextFunction) => {
   // `all` also removes tagged images no container uses; the client must ask.
   const scope = req.body?.scope === 'all' ? 'all' : 'dangling';
   try {
@@ -516,7 +599,7 @@ app.post('/api/docker/prune', async (req: Request, res: Response, next: NextFunc
   }
 });
 
-app.post('/api/probes/refresh', async (_req: Request, res: Response, next: NextFunction) => {
+api.post('/probes/refresh', async (_req: Request, res: Response, next: NextFunction) => {
   try {
     const config = loadUserConfig();
     const probes = await runServiceProbes(
@@ -535,10 +618,10 @@ app.post('/api/probes/refresh', async (_req: Request, res: Response, next: NextF
 
 const VALID_RANGES: HistoryRange[] = ['1h', '6h', '24h', '7d', '30d'];
 
-app.get('/api/history/:metric', (req: Request, res: Response) => {
+api.get('/history/:metric', (req: Request, res: Response) => {
   const metric = String(req.params.metric) as MetricKey;
   if (!METRIC_KEYS.includes(metric)) {
-    return res.status(400).json({ error: `Unknown metric. Expected one of: ${METRIC_KEYS.join(', ')}` });
+    return sendError(res, 400, `Unknown metric. Expected one of: ${METRIC_KEYS.join(', ')}`);
   }
 
   const requested = String(req.query.range || '24h') as HistoryRange;
@@ -551,7 +634,7 @@ app.get('/api/history/:metric', (req: Request, res: Response) => {
 });
 
 /** Several metrics in one round trip, for a comparison view. */
-app.get('/api/history', (req: Request, res: Response) => {
+api.get('/history', (req: Request, res: Response) => {
   const requestedRange = String(req.query.range || '24h') as HistoryRange;
   const range = VALID_RANGES.includes(requestedRange) ? requestedRange : '24h';
 
@@ -573,7 +656,7 @@ app.get('/api/history', (req: Request, res: Response) => {
 
 const VALID_LEVELS: LogLevel[] = ['debug', 'info', 'warn', 'error'];
 
-app.get('/api/logs', (req: Request, res: Response) => {
+api.get('/logs', (req: Request, res: Response) => {
   const level = VALID_LEVELS.includes(String(req.query.level) as LogLevel)
     ? (String(req.query.level) as LogLevel)
     : undefined;
@@ -591,14 +674,14 @@ app.get('/api/logs', (req: Request, res: Response) => {
   });
 });
 
-app.delete('/api/logs', (_req: Request, res: Response) => {
+api.delete('/logs', (_req: Request, res: Response) => {
   logger.clear();
   res.json({ ok: true });
 });
 
 /* --------------------------- Container logs --------------------------- */
 
-app.get('/api/containers/:id/logs', async (req: Request, res: Response, next: NextFunction) => {
+api.get('/containers/:id/logs', async (req: Request, res: Response, next: NextFunction) => {
   try {
     const tail = Number(req.query.tail);
     const lines = await fetchContainerLogs(
@@ -617,7 +700,7 @@ app.get('/api/containers/:id/logs', async (req: Request, res: Response, next: Ne
 
 /* --------------------------- Container control ------------------------- */
 
-app.post('/api/containers/:id/restart', async (req: Request, res: Response) => {
+api.post('/containers/:id/restart', async (req: Request, res: Response) => {
   const id = String(req.params.id);
   try {
     await restartContainer(id);
@@ -627,11 +710,11 @@ app.post('/api/containers/:id/restart', async (req: Request, res: Response) => {
     res.json({ ok: true, message: `Container ${id} restarted successfully` });
   } catch (err) {
     logger.error('docker', `Failed to restart container ${id}`, { message: (err as Error).message });
-    res.status(500).json({ error: (err as Error).message });
+    sendError(res, 500, (err as Error).message);
   }
 });
 
-app.post('/api/containers/:id/stop', async (req: Request, res: Response) => {
+api.post('/containers/:id/stop', async (req: Request, res: Response) => {
   const id = String(req.params.id);
   try {
     await stopContainer(id);
@@ -640,11 +723,11 @@ app.post('/api/containers/:id/stop', async (req: Request, res: Response) => {
     res.json({ ok: true, message: `Container ${id} stopped` });
   } catch (err) {
     logger.error('docker', `Failed to stop container ${id}`, { message: (err as Error).message });
-    res.status(500).json({ error: (err as Error).message });
+    sendError(res, 500, (err as Error).message);
   }
 });
 
-app.post('/api/containers/:id/start', async (req: Request, res: Response) => {
+api.post('/containers/:id/start', async (req: Request, res: Response) => {
   const id = String(req.params.id);
   try {
     await startContainer(id);
@@ -653,11 +736,11 @@ app.post('/api/containers/:id/start', async (req: Request, res: Response) => {
     res.json({ ok: true, message: `Container ${id} started` });
   } catch (err) {
     logger.error('docker', `Failed to start container ${id}`, { message: (err as Error).message });
-    res.status(500).json({ error: (err as Error).message });
+    sendError(res, 500, (err as Error).message);
   }
 });
 
-app.post('/api/containers/:id/update', async (req: Request, res: Response) => {
+api.post('/containers/:id/update', async (req: Request, res: Response) => {
   const id = String(req.params.id);
   try {
     logger.info('docker', `Pulling image and updating container ${id}`, { requestedBy: req.ip });
@@ -670,13 +753,13 @@ app.post('/api/containers/:id/update', async (req: Request, res: Response) => {
     });
   } catch (err) {
     logger.error('docker', `Failed to update container ${id}`, { message: (err as Error).message });
-    res.status(500).json({ error: (err as Error).message });
+    sendError(res, 500, (err as Error).message);
   }
 });
 
 /* --------------------------- Process telemetry ------------------------- */
 
-app.get('/api/processes', async (req: Request, res: Response) => {
+api.get('/processes', async (req: Request, res: Response) => {
   const sortBy = req.query.sort === 'mem' ? 'mem' : req.query.sort === 'net' ? 'net' : 'cpu';
   const limit = Math.min(100, Math.max(1, Number(req.query.limit) || 30));
   const search = req.query.search ? String(req.query.search) : undefined;
@@ -686,48 +769,48 @@ app.get('/api/processes', async (req: Request, res: Response) => {
     res.json({ processes, count: processes.length, sortBy });
   } catch (err) {
     logger.error('telemetry', 'Failed to collect processes', { message: (err as Error).message });
-    res.status(500).json({ error: (err as Error).message, processes: [] });
+    sendError(res, 500, (err as Error).message);
   }
 });
 
 /* --------------------------- S.M.A.R.T. & Physical Disks ------------------------- */
 
-app.get('/api/disks/smart', async (_req: Request, res: Response) => {
+api.get('/disks/smart', async (_req: Request, res: Response) => {
   try {
     const disks = collectDiskUsage();
     const physicalDisks = await collectPhysicalDisks(disks);
     res.json({ physicalDisks, count: physicalDisks.length });
   } catch (err) {
     logger.error('telemetry', 'Failed to read SMART disk telemetry', { message: (err as Error).message });
-    res.status(500).json({ error: (err as Error).message, physicalDisks: [] });
+    sendError(res, 500, (err as Error).message);
   }
 });
 
-app.post('/api/disks/smart/refresh', async (_req: Request, res: Response) => {
+api.post('/disks/smart/refresh', async (_req: Request, res: Response) => {
   try {
     const disks = collectDiskUsage();
     const physicalDisks = await refreshPhysicalDisks(disks);
     res.json({ success: true, count: physicalDisks.length, physicalDisks });
   } catch (err) {
     logger.error('telemetry', 'Failed to force-refresh SMART disk telemetry', { message: (err as Error).message });
-    res.status(500).json({ error: (err as Error).message });
+    sendError(res, 500, (err as Error).message);
   }
 });
 
 /* --------------------------- Speedtest & Network ------------------------- */
 
-app.post('/api/speedtest/run', async (_req: Request, res: Response) => {
+api.post('/speedtest/run', async (_req: Request, res: Response) => {
   try {
     const result = await runSpeedtest();
     sampleOnce().then(broadcastSSE).catch(() => {});
     res.json({ ok: true, result });
   } catch (err) {
     logger.error('speedtest', 'Failed to run speedtest', { message: (err as Error).message });
-    res.status(500).json({ error: (err as Error).message });
+    sendError(res, 500, (err as Error).message);
   }
 });
 
-app.get('/api/speedtest/history', (_req: Request, res: Response) => {
+api.get('/speedtest/history', (_req: Request, res: Response) => {
   res.json({
     history: getSpeedtestHistory(),
     progress: getCurrentSpeedtestProgress(),
@@ -746,30 +829,30 @@ app.get('/api/speedtest/history', (_req: Request, res: Response) => {
  * few hundred milliseconds while a test runs, and the history payload grows
  * with every result recorded. Returns null when nothing is running.
  */
-app.get('/api/speedtest/progress', (_req: Request, res: Response) => {
+api.get('/speedtest/progress', (_req: Request, res: Response) => {
   res.json({ progress: getCurrentSpeedtestProgress() });
 });
 
-app.post('/api/network/wan/refresh', async (_req: Request, res: Response) => {
+api.post('/network/wan/refresh', async (_req: Request, res: Response) => {
   try {
     const wan = await collectWanTelemetry(true);
     sampleOnce().then(broadcastSSE).catch(() => {});
     res.json({ ok: true, wan });
   } catch (err) {
-    res.status(500).json({ error: (err as Error).message });
+    sendError(res, 500, (err as Error).message);
   }
 });
 
 /* ---------------------------- Power control ---------------------------- */
 
-app.get('/api/power', (_req: Request, res: Response) => {
+api.get('/power', (_req: Request, res: Response) => {
   res.json(getPowerCapability());
 });
 
-app.post('/api/power/:action', async (req: Request, res: Response, next: NextFunction) => {
+api.post('/power/:action', async (req: Request, res: Response, next: NextFunction) => {
   const action = String(req.params.action) as PowerAction;
   if (action !== 'shutdown' && action !== 'reboot') {
-    return res.status(400).json({ error: 'Action must be "shutdown" or "reboot"' });
+    return sendError(res, 400, 'Action must be "shutdown" or "reboot"');
   }
 
   try {
@@ -781,7 +864,7 @@ app.post('/api/power/:action', async (req: Request, res: Response, next: NextFun
     return res.json({ ok: true, action, ...result });
   } catch (err) {
     if (err instanceof PowerError) {
-      return res.status(err.status).json({ error: err.message });
+      return sendError(res, err.status, err.message);
     }
     return next(err);
   }
@@ -792,9 +875,13 @@ app.post('/api/power/:action', async (req: Request, res: Response, next: NextFun
  * `startsWith('/api')` and then simply not respond, leaving the request hanging
  * until the client timed out.
  */
-app.use('/api', (_req: Request, res: Response) => {
-  res.status(404).json({ error: 'Not found' });
+api.use((_req: Request, res: Response) => {
+  sendError(res, 404, 'Not found');
 });
+
+// v1 is canonical; the unversioned prefix stays as an alias for one minor version.
+app.use('/api/v1', api);
+app.use('/api', api);
 
 /* --------------------------- Static site --------------------------- */
 
@@ -828,8 +915,18 @@ if (fs.existsSync(clientDistPath)) {
 }
 
 app.use((err: Error, req: Request, res: Response, _next: NextFunction) => {
+  if (err instanceof HttpError) {
+    sendError(res, err.status, err.message, err.code, err.detail);
+    return;
+  }
+  // express.json() reports a malformed body as a 400 with `type`.
+  const status = (err as { status?: number }).status;
+  if (status && status >= 400 && status < 500) {
+    sendError(res, status, err.message);
+    return;
+  }
   logger.error('http', `${req.method} ${req.path} failed`, err);
-  res.status(500).json({ error: err.message });
+  sendError(res, 500, err.message);
 });
 
 /* ----------------------------- Boot ----------------------------- */
@@ -861,6 +958,12 @@ const server = app.listen(PORT, HOST, () => {
 
   scheduleSampling();
   sampleOnce().catch((err) => logger.error('telemetry', 'Initial sample failed', err));
+
+  if (isControlAuthEnabled()) {
+    announcePairingCode(listDevices().length === 0 ? 'no devices paired yet' : 'server started');
+  } else {
+    logger.warn('auth', 'GUARDIAN_CONTROL_AUTH=off: controls are unprotected');
+  }
 
   // Slow collectors get their own timers so a directory walk or a stalled
   // service can never delay the telemetry snapshot.

@@ -267,6 +267,23 @@ export interface Problem {
   scope: 'host' | 'disk' | 'container' | 'probe';
   label: string;
   detail: string;
+  /** The container this problem is about, when it is about one. */
+  container?: string;
+  /**
+   * Shown but never alerted, and left out of the verdict. Set when the
+   * container's alerts are off, snoozed or it belongs to an ephemeral project.
+   */
+  muted?: boolean;
+}
+
+/** Why a container's alerts are silenced. See derive/alerts.ts. */
+export interface ContainerAlertState {
+  muted: boolean;
+  /** `label`: `guardian.alerts=off`; `override`: turned off in Guardian;
+   *  `snooze`: muted until `until`; `ephemeral`: matches an ephemeral project pattern. */
+  reason?: 'label' | 'override' | 'snooze' | 'ephemeral';
+  /** Epoch ms when a snooze ends. */
+  until?: number;
 }
 
 /** One thing wrong with a container. See derive/containers.ts. */
@@ -568,6 +585,10 @@ export interface ContainerItem {
   networkMode?: string;
   /** Resolved when networkMode points at another container. */
   networkParent?: string;
+  /** The container carries the `guardian.alerts=off` label. */
+  alertsLabelOff?: boolean;
+  /** Derived in Core: whether and why this container's alerts are silenced. */
+  alerts?: ContainerAlertState;
   // Custom metadata from store
   displayName?: string;
   iconUrl?: string;
@@ -673,6 +694,12 @@ export interface DashboardSettings {
   /** WhatsApp via CallMeBot. Number includes the country code. */
   alertWhatsappPhone?: string;
   alertWhatsappApiKey?: string;
+  /**
+   * Compose project globs (`*` wildcard, case-insensitive), e.g. `cms-pr*`.
+   * Matching containers are shown but never alert: short-lived preview
+   * environments would otherwise page on every teardown.
+   */
+  ephemeralProjectPatterns?: string[];
 }
 
 export type RouterRole = 'gateway' | 'ap';
@@ -701,6 +728,10 @@ export interface UserConfigStore {
     order?: number;
     integration?: string;
     integrationConfig?: Record<string, string>;
+    /** Never alert on this container. */
+    alertsOff?: boolean;
+    /** Epoch ms; alerts are snoozed until then. */
+    mutedUntil?: number;
   }>;
   customApps: CustomAppBookmark[];
   routers?: RouterConfig[];
