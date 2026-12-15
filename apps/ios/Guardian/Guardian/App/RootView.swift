@@ -52,14 +52,11 @@ struct RootView: View {
         .animation(.default, value: servers.profile)
         .onChange(of: servers.profile, initial: true) {
             telemetry.configure(profile: servers.profile)
-            if scenePhase == .active { telemetry.start() }
+            // Inactive (an alert, Control Center) still shows the screen; only background stops.
+            if scenePhase != .background { telemetry.start() }
         }
         .onChange(of: scenePhase) {
-            switch scenePhase {
-            case .active: telemetry.start()
-            case .background: telemetry.stop()
-            default: break
-            }
+            if scenePhase == .background { telemetry.stop() } else { telemetry.start() }
         }
         .onOpenURL { url in
             guard let link = PairingLink(url: url) else { return }
