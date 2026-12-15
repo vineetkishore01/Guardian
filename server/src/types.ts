@@ -579,8 +579,10 @@ export interface ContainerItem {
   oomKilled?: boolean;
   startedAt?: number;
   finishedAt?: number;
-  /** Recent healthcheck probes, newest last. */
+  /** Recent healthcheck probes, newest last. Only in `GET /containers/:id`; lists carry `lastHealthCheck`. */
   healthLog?: HealthProbe[];
+  /** The newest healthcheck probe, trimmed. Carried by list payloads in place of `healthLog`. */
+  lastHealthCheck?: HealthCheckSummary;
   /** e.g. "bridge", "host", or "container:gluetun" for a shared namespace. */
   networkMode?: string;
   /** Resolved when networkMode points at another container. */
@@ -1074,4 +1076,102 @@ export interface RouterFleetSummary {
 export interface RouterFleet {
   nodes: RouterTelemetry[];
   summary: RouterFleetSummary;
+}
+
+/* ------------------------------------------------------------------ *
+ * Live topics (GET /live?topics=…). See live.ts.
+ * ------------------------------------------------------------------ */
+
+export type LiveTopic = 'summary' | 'containers' | 'host' | 'storage' | 'network' | 'routers';
+
+/** The few numbers every client shows on its first screen. */
+export interface SummaryKpi {
+  cpuPercent: number;
+  iowaitPercent: number;
+  memoryPercent: number;
+  /** Absent when the host has no swap. */
+  swapPercent?: number;
+  netRxBytesPerSec: number;
+  netTxBytesPerSec: number;
+  tempC?: number;
+}
+
+/** `summary`: sent every tick, and by `GET /summary`. Small by design (under 3 KB). */
+export interface LiveSummary {
+  seq: number;
+  timestamp: number;
+  hostname: string;
+  os: string;
+  uptimeSeconds: number;
+  glance: Glance;
+  /** Worst first, at most SUMMARY_MAX_PROBLEMS; `problemCount` is the full count. */
+  problems: Problem[];
+  problemCount: number;
+  kpi: SummaryKpi;
+  /** This tick's sample; append it to the series from `GET /history/recent`. */
+  point: HistoryPoint;
+  sources: DataSources;
+}
+
+/** The last healthcheck probe, trimmed. Lists carry this instead of `healthLog`. */
+export interface HealthCheckSummary {
+  start: number;
+  exitCode: number;
+  /** At most 120 characters. */
+  output: string;
+}
+
+/** `containers`: a full snapshot on connect, then diffs keyed by container id. */
+export interface LiveContainersSnapshot {
+  kind: 'snapshot';
+  seq: number;
+  containers: PublicContainerItem[];
+  customApps: PublicCustomAppBookmark[];
+  serviceHealth: ServiceHealthReport[];
+  logSignals: ContainerLogSignal[];
+}
+
+export interface LiveContainersDiff {
+  kind: 'diff';
+  seq: number;
+  /** The `seq` this diff applies to. A client holding anything else must reconnect for a snapshot. */
+  baseSeq: number;
+  /** Added or changed containers, whole. */
+  upserts: PublicContainerItem[];
+  /** Ids of containers that are gone. */
+  removed: string[];
+  /** Present only when they changed. */
+  customApps?: PublicCustomAppBookmark[];
+  serviceHealth?: ServiceHealthReport[];
+  logSignals?: ContainerLogSignal[];
+}
+
+export type LiveContainers = LiveContainersSnapshot | LiveContainersDiff;
+
+/** `host`: live host telemetry (including disk I/O rates), without volumes, WAN and interfaces. */
+export type LiveHost = { seq: number } & Omit<HostTelemetry, 'disks' | 'physicalDisks' | 'wan' | 'network'>;
+
+/** `storage`: sent on connect and only when something in it changes. */
+export interface LiveStorage {
+  seq: number;
+  disks: DiskMount[];
+  physicalDisks: PhysicalDisk[];
+  diskTrends: DiskTrend[];
+  reclaim?: ReclaimReport;
+  dockerDf: DockerSystemDf | null;
+}
+
+/** `network`: interfaces, WAN and service probes. */
+export interface LiveNetwork {
+  seq: number;
+  interfaces: NetworkInterface[];
+  wan?: WanTelemetry;
+  probes: ServiceProbeResult[];
+}
+
+/** `routers`: the gateway and the fleet. Sent on connect and when it changes. */
+export interface LiveRouters {
+  seq: number;
+  router?: RouterTelemetry;
+  routers?: RouterFleet;
 }

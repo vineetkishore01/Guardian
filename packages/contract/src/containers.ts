@@ -66,6 +66,11 @@ export const HealthProbe = z
   .object({ start: z.number(), exitCode: z.number(), output: z.string() })
   .openapi('HealthProbe');
 
+/** The newest healthcheck probe, trimmed to 120 characters. Lists carry this instead of `healthLog`. */
+export const HealthCheckSummary = z
+  .object({ start: z.number(), exitCode: z.number(), output: z.string() })
+  .openapi('HealthCheckSummary');
+
 /** One derived reason a container needs attention. Computed in Core. */
 export const ContainerIssue = z
   .object({ severity: Severity, label: z.string(), detail: z.string() })
@@ -121,8 +126,10 @@ export const ContainerItem = z
     oomKilled: z.boolean().optional(),
     startedAt: z.number().optional(),
     finishedAt: z.number().optional(),
-    /** Recent healthcheck probes, newest last. */
+    /** Recent healthcheck probes, newest last. Only in `GET /containers/{id}`; lists carry `lastHealthCheck`. */
     healthLog: z.array(HealthProbe).optional(),
+    /** The newest probe, trimmed. Carried by list payloads in place of `healthLog`. */
+    lastHealthCheck: HealthCheckSummary.optional(),
     /** e.g. "bridge", "host", or "container:<parent>" for a shared namespace. */
     networkMode: z.string().optional(),
     networkParent: z.string().optional(),

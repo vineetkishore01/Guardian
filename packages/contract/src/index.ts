@@ -20,4 +20,5 @@ export * from './power.js';
 export * from './glance.js';
 export * from './meta.js';
 export * from './state.js';
+export * from './live.js';
 export { registry, buildOpenApiDocument, serializeOpenApiDocument, API_PREFIX, API_LEVEL, CONTRACT_VERSION } from './openapi.js';

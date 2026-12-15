@@ -3,6 +3,7 @@ import cors from 'cors';
 import compression from 'compression';
 import path from 'node:path';
 import fs from 'node:fs';
+import crypto from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 
 import { collectHostTelemetry, isHostDataLive } from './collectors/host.js';
@@ -57,6 +58,7 @@ import {
 } from './store.js';
 import { globalHistory } from './ringbuffer.js';
 import { redactState, redactConfig, redactRouterConfig } from './redact.js';
+import { LiveHub, parseTopics, trimState } from './live.js';
 import { corsOptionsDelegate, rejectForeignWrites } from './origin.js';
 import { sendError, HttpError } from './http.js';
 import { buildMeta } from './meta.js';
@@ -107,7 +109,7 @@ app.use(express.json({ limit: '256kb' }));
 /** Every API route, mounted at /api/v1 and (as an alias) /api. */
 const api = express.Router();
 
-const sseClients = new Set<Response>();
+
 
 /*
  * Telemetry sampling is owned exclusively by the loop below.
@@ -301,15 +303,11 @@ function sseWrite(res: Response, chunk: string): void {
   res.flush();
 }
 
+/** Live subscribers; computes each tick's topic payloads once. See live.ts. */
+const liveHub = new LiveHub(sseWrite);
+
 function broadcastSSE(state: FullDashboardState): void {
-  const payload = `data: ${JSON.stringify(redactState(state))}\n\n`;
-  for (const client of sseClients) {
-    try {
-      sseWrite(client, payload);
-    } catch {
-      sseClients.delete(client);
-    }
-  }
+  liveHub.publish(state);
 }
 
 function resolveIntervalMs(): number {
@@ -329,7 +327,7 @@ function scheduleSampling(): void {
   sampleTimer = setInterval(() => {
     sampleOnce()
       .then((state) => {
-        if (sseClients.size > 0) broadcastSSE(state);
+        if (liveHub.size > 0) broadcastSSE(state);
       })
       .catch((err) => logger.error('telemetry', 'Sampling failed', err));
   }, intervalMs);
@@ -404,7 +402,7 @@ api.get('/health', (_req: Request, res: Response) => {
   res.json({
     ok: true,
     uptimeSeconds: Math.round(process.uptime()),
-    sseClients: sseClients.size,
+    sseClients: liveHub.size,
     containerStatStreams: containerStreamCount(),
     lastSampleAt: latestState?.host.timestamp ?? null,
   });
@@ -506,26 +504,31 @@ api.delete('/routers/:id', (req: Request, res: Response) => {
 
 api.get('/status', async (_req: Request, res: Response, next: NextFunction) => {
   try {
-    res.json(redactState(await getState()));
+    res.json(trimState(redactState(await getState())));
   } catch (err) {
     next(err);
   }
 });
 
 api.get('/live', async (req: Request, res: Response) => {
+  const topics = parseTopics(req.query.topics);
+
   res.setHeader('Content-Type', 'text/event-stream');
   // No `no-transform`: the compression middleware honours it and would leave
-  // the stream, the largest payload Guardian sends, uncompressed.
+  // the stream uncompressed.
   res.setHeader('Cache-Control', 'no-cache');
   res.setHeader('Connection', 'keep-alive');
   // Stops nginx from buffering the stream into oblivion behind a reverse proxy.
   res.setHeader('X-Accel-Buffering', 'no');
   res.flushHeaders?.();
 
-  sseClients.add(res);
+  // Tell EventSource how long to wait before reconnecting.
+  sseWrite(res, 'retry: 3000\n\n');
 
   try {
-    sseWrite(res, `data: ${JSON.stringify(redactState(await getState()))}\n\n`);
+    // Every connect gets a full snapshot of each topic, so a reconnect after a
+    // missed containers diff (Last-Event-ID or not) always resynchronises.
+    liveHub.attach(res, topics, await getState());
   } catch {
     // Client vanished before the first frame; cleanup below handles it.
   }
@@ -537,16 +540,53 @@ api.get('/live', async (req: Request, res: Response) => {
       sseWrite(res, ': ping\n\n');
     } catch {
       clearInterval(heartbeat);
-      sseClients.delete(res);
+      liveHub.detach(res);
     }
   }, SSE_HEARTBEAT_MS);
 
   const cleanup = () => {
     clearInterval(heartbeat);
-    sseClients.delete(res);
+    liveHub.detach(res);
   };
   req.on('close', cleanup);
   res.on('error', cleanup);
+});
+
+/** The `summary` topic as a plain GET, for widgets and Shortcuts. Honours If-None-Match. */
+api.get('/summary', async (req: Request, res: Response, next: NextFunction) => {
+  try {
+    const summary = liveHub.summaryFor(await getState());
+    // seq is per-process, so the ETag hashes the content instead.
+    const { seq: _seq, ...content } = summary;
+    const etag = `"${crypto.createHash('sha1').update(JSON.stringify(content)).digest('base64url')}"`;
+    res.setHeader('ETag', etag);
+    res.setHeader('Cache-Control', 'no-cache');
+    if (req.headers['if-none-match'] === etag) {
+      res.status(304).end();
+      return;
+    }
+    res.json(summary);
+  } catch (err) {
+    next(err);
+  }
+});
+
+/** The short-term ring buffer behind the sparklines; clients append `summary.point` after this. */
+api.get('/history/recent', async (_req: Request, res: Response) => {
+  res.json({ points: globalHistory.getHistory() });
+});
+
+/** One container with its full healthcheck log, which list payloads trim. */
+api.get('/containers/:id', async (req: Request, res: Response, next: NextFunction) => {
+  try {
+    const id = String(req.params.id);
+    const state = await getState();
+    const container = state.containers.find((c) => c.id === id || c.name === id);
+    if (!container) return sendError(res, 404, `No container ${id}`);
+    return res.json(redactState({ ...state, containers: [container] }).containers[0]);
+  } catch (err) {
+    return next(err);
+  }
 });
 
 api.get('/config', (_req: Request, res: Response) => {
@@ -993,14 +1033,7 @@ function shutdown(signal: string) {
   routerFleetManager.stop();
   logger.save();
 
-  for (const client of sseClients) {
-    try {
-      client.end();
-    } catch {
-      // Already gone.
-    }
-  }
-  sseClients.clear();
+  liveHub.closeAll();
   server.close(() => process.exit(0));
   // Do not hang forever on a stuck connection.
   setTimeout(() => process.exit(0), 5000).unref();

@@ -336,6 +336,9 @@
             },
             "type": "array"
           },
+          "lastHealthCheck": {
+            "$ref": "#/components/schemas/HealthCheckSummary"
+          },
           "memoryBytes": {
             "type": "number"
           },
@@ -1361,6 +1364,25 @@
         ],
         "type": "object"
       },
+      "HealthCheckSummary": {
+        "properties": {
+          "exitCode": {
+            "type": "number"
+          },
+          "output": {
+            "type": "string"
+          },
+          "start": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "start",
+          "exitCode",
+          "output"
+        ],
+        "type": "object"
+      },
       "HealthProbe": {
         "properties": {
           "exitCode": {
@@ -1757,6 +1779,336 @@
           ]
         },
         "description": "Integration settings to store. For secret keys: absent or \"\" keeps the stored value, null clears it.",
+        "type": "object"
+      },
+      "LiveContainersDiff": {
+        "properties": {
+          "baseSeq": {
+            "type": "integer"
+          },
+          "customApps": {
+            "items": {
+              "$ref": "#/components/schemas/CustomAppBookmark"
+            },
+            "type": "array"
+          },
+          "kind": {
+            "enum": [
+              "diff"
+            ],
+            "type": "string"
+          },
+          "logSignals": {
+            "items": {
+              "$ref": "#/components/schemas/ContainerLogSignal"
+            },
+            "type": "array"
+          },
+          "removed": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "seq": {
+            "type": "integer"
+          },
+          "serviceHealth": {
+            "items": {
+              "$ref": "#/components/schemas/ServiceHealthReport"
+            },
+            "type": "array"
+          },
+          "upserts": {
+            "items": {
+              "$ref": "#/components/schemas/ContainerItem"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "kind",
+          "seq",
+          "baseSeq",
+          "upserts",
+          "removed"
+        ],
+        "type": "object"
+      },
+      "LiveContainersSnapshot": {
+        "properties": {
+          "containers": {
+            "items": {
+              "$ref": "#/components/schemas/ContainerItem"
+            },
+            "type": "array"
+          },
+          "customApps": {
+            "items": {
+              "$ref": "#/components/schemas/CustomAppBookmark"
+            },
+            "type": "array"
+          },
+          "kind": {
+            "enum": [
+              "snapshot"
+            ],
+            "type": "string"
+          },
+          "logSignals": {
+            "items": {
+              "$ref": "#/components/schemas/ContainerLogSignal"
+            },
+            "type": "array"
+          },
+          "seq": {
+            "type": "integer"
+          },
+          "serviceHealth": {
+            "items": {
+              "$ref": "#/components/schemas/ServiceHealthReport"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "kind",
+          "seq",
+          "containers",
+          "customApps",
+          "serviceHealth",
+          "logSignals"
+        ],
+        "type": "object"
+      },
+      "LiveHost": {
+        "properties": {
+          "battery": {
+            "$ref": "#/components/schemas/BatteryTelemetry"
+          },
+          "cpu": {
+            "$ref": "#/components/schemas/CpuInfo"
+          },
+          "diskIo": {
+            "items": {
+              "$ref": "#/components/schemas/DiskIo"
+            },
+            "type": "array"
+          },
+          "fans": {
+            "items": {
+              "$ref": "#/components/schemas/FanSensor"
+            },
+            "type": "array"
+          },
+          "gpu": {
+            "items": {
+              "$ref": "#/components/schemas/GpuTelemetry"
+            },
+            "type": "array"
+          },
+          "hostname": {
+            "type": "string"
+          },
+          "kernel": {
+            "type": "string"
+          },
+          "memory": {
+            "$ref": "#/components/schemas/MemoryInfo"
+          },
+          "os": {
+            "type": "string"
+          },
+          "packageTempC": {
+            "type": "number"
+          },
+          "pressure": {
+            "$ref": "#/components/schemas/PressureInfo"
+          },
+          "rebootRequired": {
+            "type": "boolean"
+          },
+          "rebootRequiredPackages": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "seq": {
+            "type": "integer"
+          },
+          "thermals": {
+            "items": {
+              "$ref": "#/components/schemas/ThermalSensor"
+            },
+            "type": "array"
+          },
+          "throttle": {
+            "$ref": "#/components/schemas/CpuThrottle"
+          },
+          "timestamp": {
+            "type": "number"
+          },
+          "uptimeFormatted": {
+            "type": "string"
+          },
+          "uptimeInfo": {
+            "$ref": "#/components/schemas/UptimeInfo"
+          },
+          "uptimeSeconds": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "hostname",
+          "os",
+          "kernel",
+          "uptimeSeconds",
+          "uptimeFormatted",
+          "cpu",
+          "memory",
+          "thermals",
+          "timestamp",
+          "seq"
+        ],
+        "type": "object"
+      },
+      "LiveNetwork": {
+        "properties": {
+          "interfaces": {
+            "items": {
+              "$ref": "#/components/schemas/NetworkInterface"
+            },
+            "type": "array"
+          },
+          "probes": {
+            "items": {
+              "$ref": "#/components/schemas/ServiceProbeResult"
+            },
+            "type": "array"
+          },
+          "seq": {
+            "type": "integer"
+          },
+          "wan": {
+            "$ref": "#/components/schemas/WanTelemetry"
+          }
+        },
+        "required": [
+          "seq",
+          "interfaces",
+          "probes"
+        ],
+        "type": "object"
+      },
+      "LiveRouters": {
+        "properties": {
+          "router": {
+            "$ref": "#/components/schemas/RouterTelemetry"
+          },
+          "routers": {
+            "$ref": "#/components/schemas/RouterFleet"
+          },
+          "seq": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "seq"
+        ],
+        "type": "object"
+      },
+      "LiveStorage": {
+        "properties": {
+          "diskTrends": {
+            "items": {
+              "$ref": "#/components/schemas/DiskTrend"
+            },
+            "type": "array"
+          },
+          "disks": {
+            "items": {
+              "$ref": "#/components/schemas/DiskMount"
+            },
+            "type": "array"
+          },
+          "dockerDf": {
+            "$ref": "#/components/schemas/DockerSystemDf"
+          },
+          "physicalDisks": {
+            "items": {
+              "$ref": "#/components/schemas/PhysicalDisk"
+            },
+            "type": "array"
+          },
+          "reclaim": {
+            "$ref": "#/components/schemas/ReclaimReport"
+          },
+          "seq": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "seq",
+          "disks",
+          "physicalDisks",
+          "diskTrends",
+          "dockerDf"
+        ],
+        "type": "object"
+      },
+      "LiveSummary": {
+        "properties": {
+          "glance": {
+            "$ref": "#/components/schemas/Glance"
+          },
+          "hostname": {
+            "type": "string"
+          },
+          "kpi": {
+            "$ref": "#/components/schemas/SummaryKpi"
+          },
+          "os": {
+            "type": "string"
+          },
+          "point": {
+            "$ref": "#/components/schemas/HistoryPoint"
+          },
+          "problemCount": {
+            "type": "integer"
+          },
+          "problems": {
+            "items": {
+              "$ref": "#/components/schemas/Problem"
+            },
+            "type": "array"
+          },
+          "seq": {
+            "type": "integer"
+          },
+          "sources": {
+            "$ref": "#/components/schemas/DataSources"
+          },
+          "timestamp": {
+            "type": "number"
+          },
+          "uptimeSeconds": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "seq",
+          "timestamp",
+          "hostname",
+          "os",
+          "uptimeSeconds",
+          "glance",
+          "problems",
+          "problemCount",
+          "kpi",
+          "point",
+          "sources"
+        ],
         "type": "object"
       },
       "LoadSummary": {
@@ -2525,6 +2877,20 @@
           "sample"
         ],
         "type": "string"
+      },
+      "RecentHistoryResponse": {
+        "properties": {
+          "points": {
+            "items": {
+              "$ref": "#/components/schemas/HistoryPoint"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "points"
+        ],
+        "type": "object"
       },
       "ReclaimEntry": {
         "properties": {
@@ -3742,6 +4108,39 @@
           "null"
         ]
       },
+      "SummaryKpi": {
+        "properties": {
+          "cpuPercent": {
+            "type": "number"
+          },
+          "iowaitPercent": {
+            "type": "number"
+          },
+          "memoryPercent": {
+            "type": "number"
+          },
+          "netRxBytesPerSec": {
+            "type": "number"
+          },
+          "netTxBytesPerSec": {
+            "type": "number"
+          },
+          "swapPercent": {
+            "type": "number"
+          },
+          "tempC": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "cpuPercent",
+          "iowaitPercent",
+          "memoryPercent",
+          "netRxBytesPerSec",
+          "netTxBytesPerSec"
+        ],
+        "type": "object"
+      },
       "ThermalSensor": {
         "properties": {
           "isCritical": {
@@ -4024,6 +4423,59 @@
         "summary": "Patch dashboard settings",
         "tags": [
           "config"
+        ]
+      }
+    },
+    "/api/v1/containers/{id}": {
+      "get": {
+        "operationId": "getContainer",
+        "parameters": [
+          {
+            "description": "Container id or name",
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "description": "Container id or name",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ContainerItem"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "No such container"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Unexpected server error"
+          }
+        },
+        "summary": "One container, with its full healthcheck log",
+        "tags": [
+          "containers"
         ]
       }
     },
@@ -4853,6 +5305,38 @@
         ]
       }
     },
+    "/api/v1/history/recent": {
+      "get": {
+        "description": "Fetch once, then append `summary.point` from each live tick.",
+        "operationId": "getRecentHistory",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RecentHistoryResponse"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Unexpected server error"
+          }
+        },
+        "summary": "The short-term series behind the sparklines",
+        "tags": [
+          "history"
+        ]
+      }
+    },
     "/api/v1/history/{metric}": {
       "get": {
         "operationId": "getMetricHistory",
@@ -4922,21 +5406,59 @@
     },
     "/api/v1/live": {
       "get": {
-        "description": "A `text/event-stream`. The first frame is sent immediately, then one per sample. Each `data:` line is one JSON-encoded `FullDashboardState`. Lines starting with `:` are keep-alive comments and carry no data.",
+        "description": "A `text/event-stream`. Lines starting with `:` are keep-alive comments.\n\nWith `topics`, each event is named after its topic, carries `id: <seq>`, and its `data:` is that topic's payload:\n`summary` → LiveSummary (every tick), `containers` → LiveContainers (a snapshot on connect, then diffs whose `baseSeq` chains them),\n`host` → LiveHost (every tick), `storage` → LiveStorage (on connect, then on change), `network` → LiveNetwork (every tick),\n`routers` → LiveRouters (on connect, then on change). Every connect starts with a snapshot of each subscribed topic;\na client that sees a containers diff with an unexpected `baseSeq` reconnects.\n\nWithout `topics` (deprecated; kept for one minor version), each unnamed `data:` frame is a whole FullDashboardState.",
         "operationId": "streamLive",
+        "parameters": [
+          {
+            "description": "Comma-separated LiveTopic list; unknown names are ignored.",
+            "in": "query",
+            "name": "topics",
+            "required": false,
+            "schema": {
+              "description": "Comma-separated LiveTopic list; unknown names are ignored.",
+              "example": "summary,containers",
+              "type": "string"
+            }
+          }
+        ],
         "responses": {
           "200": {
             "content": {
               "text/event-stream": {
                 "schema": {
-                  "$ref": "#/components/schemas/FullDashboardState"
+                  "anyOf": [
+                    {
+                      "$ref": "#/components/schemas/LiveSummary"
+                    },
+                    {
+                      "$ref": "#/components/schemas/LiveContainersSnapshot"
+                    },
+                    {
+                      "$ref": "#/components/schemas/LiveContainersDiff"
+                    },
+                    {
+                      "$ref": "#/components/schemas/LiveHost"
+                    },
+                    {
+                      "$ref": "#/components/schemas/LiveStorage"
+                    },
+                    {
+                      "$ref": "#/components/schemas/LiveNetwork"
+                    },
+                    {
+                      "$ref": "#/components/schemas/LiveRouters"
+                    },
+                    {
+                      "$ref": "#/components/schemas/FullDashboardState"
+                    }
+                  ]
                 }
               }
             },
-            "description": "Event stream; each `data:` payload is a FullDashboardState"
+            "description": "Event stream. Each topic event's data is the matching Live* schema; legacy frames are FullDashboardState."
           }
         },
-        "summary": "Server-sent event stream of dashboard snapshots",
+        "summary": "Server-sent event stream: topic events, or whole-state frames",
         "tags": [
           "state"
         ]
@@ -5997,6 +6519,38 @@
           }
         },
         "summary": "The latest full dashboard snapshot",
+        "tags": [
+          "state"
+        ]
+      }
+    },
+    "/api/v1/summary": {
+      "get": {
+        "description": "Sends an `ETag`; a matching `If-None-Match` gets an empty 304.",
+        "operationId": "getSummary",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LiveSummary"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Unexpected server error"
+          }
+        },
+        "summary": "The `summary` topic as one request, for widgets and Shortcuts",
         "tags": [
           "state"
         ]

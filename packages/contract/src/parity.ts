@@ -72,4 +72,13 @@ export type ContractParity = [
   Parity<Mutual<typeof C.RouterFleet, S.RouterFleet>>,
   Parity<Mutual<typeof C.RouterSystem, S.RouterSystem>>,
   Parity<Mutual<typeof C.RouterWifi, S.RouterWifi>>,
+  Parity<Mutual<typeof C.HealthCheckSummary, S.HealthCheckSummary>>,
+  Parity<Mutual<typeof C.LiveTopic, S.LiveTopic>>,
+  Parity<Mutual<typeof C.SummaryKpi, S.SummaryKpi>>,
+  Parity<Mutual<typeof C.LiveSummary, S.LiveSummary>>,
+  Parity<Mutual<typeof C.LiveContainers, S.LiveContainers>>,
+  Parity<Mutual<typeof C.LiveHost, S.LiveHost>>,
+  Parity<Mutual<typeof C.LiveStorage, S.LiveStorage>>,
+  Parity<Mutual<typeof C.LiveNetwork, S.LiveNetwork>>,
+  Parity<Mutual<typeof C.LiveRouters, S.LiveRouters>>,
 ];

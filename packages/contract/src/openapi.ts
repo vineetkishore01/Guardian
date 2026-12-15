@@ -15,10 +15,12 @@ import type { ZodType } from 'zod';
 import { z } from './zod.js';
 import { ApiError, OkResponse } from './errors.js';
 import { FullDashboardState } from './state.js';
+import { LiveSummary, LiveContainers, LiveHost, LiveStorage, LiveNetwork, LiveRouters, RecentHistoryResponse } from './live.js';
 import { Meta, HealthResponse, Session, PairRequest, PairResponse, PairingCode, DevicesResponse } from './meta.js';
 import {
   ContainerOverrideUpdate,
   CustomAppUpsertRequest,
+  ContainerItem,
   ContainerLogsResponse,
   ContainerActionResponse,
   ContainerUpdateResponse,
@@ -172,15 +174,68 @@ registry.registerPath({
   path: `${API_PREFIX}/live`,
   operationId: 'streamLive',
   tags: ['state'],
-  summary: 'Server-sent event stream of dashboard snapshots',
-  description:
-    'A `text/event-stream`. The first frame is sent immediately, then one per sample. Each `data:` line is one JSON-encoded `FullDashboardState`. Lines starting with `:` are keep-alive comments and carry no data.',
+  summary: 'Server-sent event stream: topic events, or whole-state frames',
+  description: [
+    'A `text/event-stream`. Lines starting with `:` are keep-alive comments.',
+    '',
+    'With `topics`, each event is named after its topic, carries `id: <seq>`, and its `data:` is that topic\'s payload:',
+    '`summary` → LiveSummary (every tick), `containers` → LiveContainers (a snapshot on connect, then diffs whose `baseSeq` chains them),',
+    '`host` → LiveHost (every tick), `storage` → LiveStorage (on connect, then on change), `network` → LiveNetwork (every tick),',
+    '`routers` → LiveRouters (on connect, then on change). Every connect starts with a snapshot of each subscribed topic;',
+    'a client that sees a containers diff with an unexpected `baseSeq` reconnects.',
+    '',
+    'Without `topics` (deprecated; kept for one minor version), each unnamed `data:` frame is a whole FullDashboardState.',
+  ].join('\n'),
+  request: {
+    query: z.object({
+      topics: z.string().optional().openapi({
+        description: 'Comma-separated LiveTopic list; unknown names are ignored.',
+        example: 'summary,containers',
+        param: { name: 'topics', in: 'query' },
+      }),
+    }),
+  },
   responses: {
     200: {
-      description: 'Event stream; each `data:` payload is a FullDashboardState',
-      content: { 'text/event-stream': { schema: FullDashboardState } },
+      description: 'Event stream. Each topic event\'s data is the matching Live* schema; legacy frames are FullDashboardState.',
+      content: {
+        'text/event-stream': {
+          schema: z.union([LiveSummary, LiveContainers, LiveHost, LiveStorage, LiveNetwork, LiveRouters, FullDashboardState]),
+        },
+      },
     },
   },
+});
+
+route({
+  method: 'get',
+  path: '/summary',
+  operationId: 'getSummary',
+  tag: 'state',
+  summary: 'The `summary` topic as one request, for widgets and Shortcuts',
+  description: 'Sends an `ETag`; a matching `If-None-Match` gets an empty 304.',
+  response: LiveSummary,
+});
+
+route({
+  method: 'get',
+  path: '/history/recent',
+  operationId: 'getRecentHistory',
+  tag: 'history',
+  summary: 'The short-term series behind the sparklines',
+  description: 'Fetch once, then append `summary.point` from each live tick.',
+  response: RecentHistoryResponse,
+});
+
+route({
+  method: 'get',
+  path: '/containers/{id}',
+  operationId: 'getContainer',
+  tag: 'containers',
+  summary: 'One container, with its full healthcheck log',
+  params: containerIdParam,
+  response: ContainerItem,
+  errors: { 404: 'No such container' },
 });
 
 /* ------------------------------ Pairing ----------------------------- */
